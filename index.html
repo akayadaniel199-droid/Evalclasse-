@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>ÉvalClasse</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#16384f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: three screens in one column (accueil, mise en place, fiche de travail). La fiche : bandeau officiel, choix de période, grille à colonnes figées, statistiques, export. */
+:root{
+  --grid:#b9c4cd; --bg:#f3f5f7; --surface:#ffffff; --ink:#13202b; --muted:#566675; --line:#d8e0e6;
+  --accent:#0b6e69; --accent-ink:#ffffff; --accent-soft:#dff1ef;
+  --warn:#c62828; --warn-soft:#fde8e8; --ok:#1b7a3e;
+  --na:#b3261e; --na-soft:#fde8e6; --eca:#9a6200; --eca-soft:#fff1d6; --a:#0b6e69; --a-soft:#dff1ef; --ap:#2a4fb3; --ap-soft:#e3eafc;
+  --om:#e86a00; --om-soft:#fff0e0; --input:#fffbe6; --head:#e8eef3; --band:#16384f; --band-ink:#ffffff;
+  --display:"Space Grotesk","Inter",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --grid:#3d4f5d; --bg:#0f171e; --surface:#17222b; --ink:#e6edf2; --muted:#9fb0bd; --line:#2b3a46;
+  --accent:#3fb8b0; --accent-ink:#06201e; --accent-soft:#12312f;
+  --warn:#ff8a80; --warn-soft:#3b1d1b; --ok:#6fd08f;
+  --na:#ff8a80; --na-soft:#3b1d1b; --eca:#ffcb6b; --eca-soft:#3a2d10; --a:#3fb8b0; --a-soft:#12312f; --ap:#8fabff; --ap-soft:#1c2748;
+  --om:#ffa14d; --om-soft:#3a2511; --input:#2a2a14; --head:#1f2d38; --band:#0b2433; --band-ink:#e6edf2; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --grid:#3d4f5d; --bg:#0f171e; --surface:#17222b; --ink:#e6edf2; --muted:#9fb0bd; --line:#2b3a46;
+  --accent:#3fb8b0; --accent-ink:#06201e; --accent-soft:#12312f;
+  --warn:#ff8a80; --warn-soft:#3b1d1b; --ok:#6fd08f;
+  --na:#ff8a80; --na-soft:#3b1d1b; --eca:#ffcb6b; --eca-soft:#3a2d10; --a:#3fb8b0; --a-soft:#12312f; --ap:#8fabff; --ap-soft:#1c2748;
+  --om:#ffa14d; --om-soft:#3a2511; --input:#2a2a14; --head:#1f2d38; --band:#0b2433; --band-ink:#e6edf2; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);padding-block:0 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:20px;padding-top:20px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:1.7rem} h2{font-size:1.15rem} h3{font-size:1rem}
+.brand{display:flex;align-items:center;gap:10px;font:700 1.25rem var(--display)}
+.brand i{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-style:normal;font-size:1.05rem}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:.82rem;font-weight:600;color:var(--ink)}
+.badge.pro{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.btn{font:600 .9rem var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+.btn:hover{border-color:var(--accent)} .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.om{background:var(--om);color:#fff;border-color:var(--om)}
+.btn.small{padding:4px 10px;font-size:.8rem} .btn.ghost{background:transparent}
+.btn.big{padding:11px 20px;font-size:1rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.tile b{display:block;font:700 1.55rem var(--display);font-variant-numeric:tabular-nums}
+.tile span{color:var(--muted);font-size:.82rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.panel>header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label.f{display:grid;gap:4px;font-size:.8rem;color:var(--muted);font-weight:600;min-width:0}
+label.f small{font-weight:400}
+input[type=text],input[type=number],select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 9px;min-width:0;width:100%}
+input.bad,select.bad{border-color:var(--warn);background:var(--warn-soft)}
+textarea{min-height:110px;resize:vertical}
+.err{color:var(--warn);font-size:.82rem;font-weight:600;min-height:1.2em}
+.hero{display:grid;gap:14px;padding:28px 20px;border-radius:14px;background:var(--band);color:var(--band-ink)}
+.hero h1{font-size:2.1rem}
+.hero p{margin:0;max-width:62ch;opacity:.92}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:6px}
+.feat div{border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:10px 12px;font-size:.9rem}
+.feat b{display:block;font-family:var(--display)}
+.steps{margin:8px 0 12px;padding-left:20px;display:grid;gap:6px}
+.pay{border-color:var(--om);background:var(--om-soft)}
+.pay h2{color:var(--om)}
+.num{font:700 1.3rem var(--display);letter-spacing:.02em;user-select:all}
+.price{font:700 1.6rem var(--display)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+.notice{padding:9px 12px;border-radius:8px;background:var(--eca-soft);color:var(--eca);font-size:.88rem;font-weight:500}
+.alert{padding:6px 12px;border-radius:8px;font-weight:600;font-size:.88rem}
+.alert.ok{background:var(--accent-soft);color:var(--ok)} .alert.bad{background:var(--warn-soft);color:var(--warn)}
+.bl{display:grid;gap:2px}
+.sheetHead{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+.ofc{display:grid;grid-template-columns:1fr;gap:10px;font-size:.7rem;font-weight:700;letter-spacing:.02em;line-height:1.35;text-transform:uppercase}
+@media(min-width:760px){.ofc{grid-template-columns:1fr 1fr;gap:30px}.ofc .en{text-align:right}}
+.ofc div{display:grid;gap:1px}
+.idline{text-align:center;display:grid;gap:2px}
+.idline b{font:700 1.15rem var(--display)}
+.idline span{color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--ink);font:600 .86rem var(--body);padding:8px 14px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:72vh}
+table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;width:max-content;min-width:100%}
+th,td{border-bottom:1px solid var(--grid);border-right:1px solid var(--grid);padding:0;text-align:center;white-space:nowrap}
+thead th{position:sticky;top:0;background:var(--head);z-index:2;font-size:.78rem;padding:8px 6px;white-space:normal;min-width:88px;line-height:1.2}
+thead .sub{display:block;font-weight:500;color:var(--muted);font-size:.74rem}
+.stick{position:sticky;left:0;background:var(--surface);z-index:1}
+thead .stick{z-index:3;background:var(--head)}
+td.n{width:34px;min-width:34px;color:var(--muted);font-size:.8rem}
+.stick.n{left:28px}
+td.nm{left:62px;min-width:210px;text-align:left}
+th.nm{left:62px;min-width:210px}
+th.g,td.g{position:sticky;left:0;width:28px;min-width:28px!important;max-width:28px;background:var(--head)!important;color:var(--muted);font-size:.72rem;font-weight:500;padding:0 2px;z-index:3}
+thead th.g{z-index:5}
+thead tr.r0 th.lt{top:0;height:20px;padding:1px 2px;font-size:.7rem;font-weight:500;color:var(--muted);min-width:0;background:var(--head)}
+thead tr.r1 th{top:var(--h0,20px)}
+.scroll.full{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:none;border-radius:0;border:0;background:var(--surface)}
+#fsBar{position:fixed;top:0;left:0;right:0;z-index:70;display:flex;gap:6px;align-items:center;justify-content:space-between;padding:6px max(8px,env(safe-area-inset-right,0px)) 6px max(8px,env(safe-area-inset-left,0px));padding-top:calc(6px + env(safe-area-inset-top,0px));background:var(--band);color:var(--band-ink)}
+#fsBar b{font:600 .8rem var(--body);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#fsBar .fsb{display:flex;gap:4px;flex:none}
+#fsBar button{font:600 .78rem var(--body);border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;border-radius:6px;padding:6px 8px;cursor:pointer}
+#fsBar button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+td.nm input{border:0;background:transparent;border-radius:0;padding:9px 8px;font-weight:500}
+td.sx select{border:0;background:transparent;width:56px;padding:8px 2px}
+td.nt input{border:0;border-radius:0;background:var(--input);text-align:center;padding:9px 4px;width:88px;font-variant-numeric:tabular-nums}
+td.nt.ro{background:var(--head);min-width:88px;padding:9px 4px}
+td.nt input.over{background:var(--warn-soft);color:var(--warn);font-weight:700;box-shadow:inset 0 0 0 2px var(--warn)}
+thead th.sh{min-width:46px;padding:4px 2px}
+thead th.gh{min-width:0}
+thead tr.r2 th{top:calc(var(--h0,20px) + var(--h1,34px))}
+td.nt.sb input{width:46px}
+td.nt.sb,td.nt.tt{min-width:46px}
+td.nt.tt{font-weight:700}
+td.nt input:focus,td.nm input:focus,td.sx select:focus{outline:2px solid #1e7145;outline-offset:-2px;position:relative;z-index:1}
+.cd{border-bottom:1px solid var(--line);padding:10px 0}
+.cd b{font-family:var(--display)} .cd .mu{color:var(--muted);font-size:.8rem}
+.cdi{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:6px}
+.cdi label{display:grid;gap:2px;font-size:.78rem;color:var(--muted);font-weight:600}
+.cdi input{padding:11px 8px;font-size:1.15rem;background:var(--input);text-align:center;border-radius:8px}
+.cdi input.over{background:var(--warn-soft);color:var(--warn);border-color:var(--warn);font-weight:700}
+.cdi output{padding:11px 8px;font-size:1.15rem;font-weight:700;text-align:center;background:var(--head);border-radius:8px}
+.cardNav{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.cardSum{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:12px}
+.cardSum div{background:var(--head);border-radius:8px;padding:8px;text-align:center}
+.cardSum b{display:block;font:700 1.2rem var(--display)}
+.cardSum span{font-size:.75rem;color:var(--muted)}
+@media(max-width:640px){
+  td.nm,th.nm{min-width:112px!important;width:112px;max-width:112px}
+  td.nm input{width:112px;min-width:0;text-overflow:ellipsis}
+  td.nm input{padding:9px 4px}
+}
+.tab[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+td.res{padding:0 10px;font-weight:600;min-width:84px}
+td.rk{min-width:60px}
+.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700}
+.c-NA{background:var(--na-soft);color:var(--na)} .c-ECA{background:var(--eca-soft);color:var(--eca)} .c-A{background:var(--a-soft);color:var(--a)} .c-AP{background:var(--ap-soft);color:var(--ap)}
+.dist{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--line);margin:0 0 14px}
+.dist i{display:block;height:100%}
+.stats{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:900px){.stats{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.st{overflow:auto} .st table{width:100%;min-width:0} .st th,.st td{padding:8px 8px;white-space:normal}
+.st thead th{position:static;min-width:0}
+.disc{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:12px}
+.disc>div{display:grid;gap:2px}
+.disc .l{display:grid;grid-template-columns:1fr 72px auto;gap:6px;align-items:center}
+.disc small{color:var(--muted);font-size:.74rem;padding-left:2px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-weight:600;z-index:100;max-width:90vw}
+.foot{text-align:center;color:var(--muted);font-size:.8rem}
+.foot b{color:var(--ink);font-family:var(--display)}
+.modal{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
+.modal .box{background:var(--surface);color:var(--ink);border:2px solid var(--om);border-radius:14px;max-width:460px;width:100%;max-height:92vh;overflow:auto;padding:18px;display:grid;gap:12px}
+.modal .box h2{color:var(--om)}
+.modal .why{margin:0;font-weight:600}
+.btn.wa{background:#1b8f4a;color:#fff;border-color:#1b8f4a;text-decoration:none;display:inline-block}
+a.btn{text-decoration:none;display:inline-block}
+#trialBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0}
+@media(prefers-reduced-motion:no-preference){.btn{transition:border-color .15s}}
+</style>
+
+</head><body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><i>É</i><span class="appName"></span></div>
+    <div class="row">
+      <button class="badge" id="planBadge" type="button"></button>
+      <button class="btn small" id="themeBtn" type="button">Thème</button>
+    </div>
+  </div>
+
+  <!-- ACCUEIL -->
+  <div id="welcome" hidden class="wrap" style="padding-top:0">
+    <section class="hero">
+      <h1><span class="appName"></span></h1>
+      <p>Le carnet de notes de l'enseignant du primaire au Cameroun. Vous saisissez les totaux de chaque discipline : les moyennes, les rangs, les appréciations, les cotes NA, ECA, A et A+ et le rendement interne se calculent seuls.</p>
+      <div class="feat">
+        <div><b>Barèmes automatiques</b>Choisissez votre classe (SIL à CM2), les barèmes s'affichent.</div>
+        <div><b>Fiche prête</b>L'en-tête officiel est rempli avec votre région, département, arrondissement et école.</div>
+        <div><b>Plusieurs feuilles</b>Une feuille par évaluation et une feuille de synthèse. Vous écrivez vous-même les titres.</div>
+        <div><b>Erreurs signalées</b>Une note supérieure au barème devient rouge.</div>
+      </div>
+    </section>
+    <section class="panel pay">
+      <header><h2>Activer <span class="appName"></span></h2><span class="price priceTxt"></span></header>
+      <div class="grid2">
+        <div>
+          <p style="margin-top:0">L'essai gratuit accepte <b class="freeN"></b> élèves. La version complète accepte jusqu'à <b class="maxN"></b> élèves par classe.</p>
+          <ol class="steps">
+            <li>Envoyez <b class="priceTxt"></b> par Orange Money au numéro ci-contre.</li>
+            <li>Envoyez la référence ou la capture de la transaction à ce même numéro (appel, SMS ou WhatsApp).</li>
+            <li>Après vérification du paiement, vous recevez un code d'activation. Saisissez-le ici.</li>
+          </ol>
+          <div class="row">
+            <input type="text" id="codeIn" placeholder="AH-XXXX-XXXX" autocomplete="off" style="max-width:220px;text-transform:uppercase" aria-label="Code d'activation">
+            <button class="btn primary" id="codeGo" type="button">Activer</button>
+          </div>
+          <p class="err" id="codeMsg"></p>
+        </div>
+        <div class="panel" style="background:var(--surface)">
+          <span class="note" style="margin:0">Paiement Orange Money (Cameroun)</span>
+          <div class="num omNum"></div>
+          <div class="row" style="margin-top:10px"><button class="btn om small" id="copyNum" type="button">Copier le numéro</button></div>
+          <p class="note">Le code est envoyé manuellement après réception du paiement. Aucun paiement n'est traité par cette page.</p>
+        </div>
+      </div>
+    </section>
+    <div class="row">
+      <button class="btn big primary" id="goSetup" type="button">Commencer</button>
+      <span class="note" style="margin:0" id="goNote"></span>
+    </div>
+  </div>
+
+  <!-- MISE EN PLACE -->
+  <div id="setup" hidden class="wrap" style="padding-top:0">
+    <section class="panel">
+      <header><h2>1. Votre école</h2><span class="note" style="margin:0">Ces informations remplissent l'en-tête de vos fiches.</span></header>
+      <div class="fields">
+        <label class="f">Région<select id="region"></select></label>
+        <label class="f">Département<select id="dept"></select></label>
+        <label class="f" id="deptOtherBox" hidden>Nom du département<input type="text" id="deptOther"></label>
+        <label class="f">Arrondissement<input type="text" id="arr" placeholder="Votre arrondissement"></label>
+        <label class="f">École<input type="text" id="school" placeholder="Nom de votre école"></label>
+        <label class="f">Directeur (facultatif)<input type="text" id="director"></label>
+      </div>
+    </section>
+    <section class="panel">
+      <header><h2>2. Votre classe</h2></header>
+      <div class="fields">
+        <label class="f">Classe<select id="level"></select></label>
+        <label class="f">Titulaire<input type="text" id="teacher" placeholder="Votre nom"></label>
+        <label class="f">Année scolaire<input type="text" id="year"></label>
+        <label class="f">Nombre d'élèves<input type="number" id="nstu" min="1" step="1" inputmode="numeric"><small id="nstuHint"></small></label>
+      </div>
+      <p class="notice" id="levelNote" style="margin:14px 0 0"></p>
+      <h3 style="margin-top:16px">Barèmes de la classe</h3>
+      <div class="scroll" style="max-height:none;margin-top:8px"><div class="st"><table id="bareTable"></table></div></div>
+      <p class="note">Vous pourrez modifier chaque barème une fois la fiche créée.</p>
+    </section>
+    <div class="row">
+      <button class="btn big primary" id="createBtn" type="button">Créer ma fiche</button>
+      <button class="btn big ghost" id="cancelSetup" type="button" hidden>Annuler</button>
+      <span class="err" id="setupErr"></span>
+    </div>
+  </div>
+
+  <!-- FICHE DE TRAVAIL -->
+  <div id="work" hidden class="wrap" style="padding-top:0">
+    <section class="sheetHead">
+      <div class="ofc">
+        <div class="fr"></div><div class="en"></div>
+      </div>
+      <div class="idline"><b id="idSchool"></b><span id="idClass"></span><span id="idEval"></span></div>
+    </section>
+
+    <p class="notice" id="trialBar" hidden><span>Essai gratuit : <b class="freeN"></b> élèves maximum par classe.</span><button class="btn om small" type="button" id="trialPay">Activer la version complète</button></p>
+
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <div class="row" id="tabs" style="gap:6px"></div>
+      </div>
+      <div class="row"><button class="btn small" id="editClass" type="button">Modifier la classe</button></div>
+    </div>
+
+    <div class="fields" id="shCfg" hidden>
+      <label class="f" style="grid-column:span 2">Titre de la fiche (à écrire)<input type="text" id="shName" autocomplete="off"></label>
+      <label class="f">Type de feuille<select id="shKind"><option value="eval">Évaluation (je saisis les notes)</option><option value="syn">Synthèse (moyenne des feuilles d'évaluation)</option></select></label>
+      <div class="row" style="align-items:end"><button class="btn small" id="shDel" type="button">Supprimer cette feuille</button></div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="row" id="jump"><button class="btn primary" type="button" data-go="gridTitle">Saisir les notes des élèves</button><button class="btn small" type="button" data-go="dist">Rendement interne</button><button class="btn small" type="button" data-go="discList">Barèmes</button><button class="btn small om pdfBtn" type="button">Télécharger en PDF</button></div>
+
+    <section class="panel">
+      <header>
+        <h2 id="gridTitle">Notes des élèves</h2>
+        <div class="row">
+          <div class="seg" id="modeSeg" role="group" aria-label="Mode de saisie"><button type="button" data-m="tot">Saisir les totaux</button><button type="button" data-m="det">Saisir le détail</button></div>
+          <span class="alert ok" id="overAlert"></span>
+          <button class="btn small" id="fsToggle" type="button">Plein écran</button><button class="btn small primary" id="cardToggle" type="button">Saisir élève par élève</button><button class="btn small" id="pasteToggle" type="button">Coller une liste</button>
+        </div>
+      </header>
+      <div id="pasteBox" hidden style="margin-bottom:12px">
+        <textarea id="pasteArea" placeholder="Un élève par ligne. Collez seulement les noms, ou des lignes Excel : nom, puis les totaux de chaque discipline séparés par une tabulation ou un point-virgule."></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn primary small" id="pasteGo" type="button">Remplir la fiche</button><button class="btn small ghost" id="pasteCancel" type="button">Annuler</button></div>
+      </div>
+      <div id="cardBox" hidden class="panel" style="margin-bottom:12px;background:var(--bg)">
+        <div class="cardNav"><button class="btn" id="cPrev" type="button">‹ Précédent</button><b id="cardPos"></b><button class="btn" id="cNext" type="button">Suivant ›</button></div>
+        <div class="fields" style="margin-top:10px;grid-template-columns:2fr 1fr"><label class="f">Nom et prénoms<input type="text" id="cName"></label><label class="f">Sexe<select id="cSex"><option value="G">G</option><option value="F">F</option></select></label></div>
+        <div id="cardBody"></div>
+        <div class="cardSum" id="cardSum"></div>
+        <div class="row" style="margin-top:12px"><button class="btn primary" id="cNext2" type="button">Élève suivant ›</button><button class="btn ghost" id="cClose" type="button">Voir le tableau</button></div>
+      </div>
+      <div class="scroll"><table id="grid"><thead></thead><tbody></tbody></table></div>
+      <p class="note" id="gridNote"></p>
+    </section>
+
+    <section class="panel">
+      <header><h2>Rendement interne</h2><span class="note" style="margin:0">NA : moins de 11 · ECA : 11 à 13,99 · A : 14 à 17,99 · A+ : 18 et plus · % calculés sur le total des présents</span></header>
+      <div class="dist" id="dist"></div>
+      <div class="stats">
+        <div class="st"><table id="distTable"></table></div>
+        <div class="st"><table id="discStats"></table></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <header><h2>Disciplines et barèmes</h2><span class="note" style="margin:0" id="barTotal"></span></header>
+      <p class="notice" id="levelNote2" style="margin:0 0 4px"></p>
+      <p class="note" style="margin:0">Ici vous modifiez seulement les disciplines et leurs barèmes. Les notes des élèves se saisissent dans le tableau « Notes des élèves » plus haut.</p>
+      <div class="disc" id="discList"></div>
+      <div class="row" style="margin-top:12px"><button class="btn small" id="addDisc" type="button">Ajouter une discipline</button><button class="btn small ghost" id="resetDisc" type="button">Rétablir les barèmes de la classe</button></div>
+    </section>
+
+    <section class="panel">
+      <header><h2>Terminer et enregistrer</h2></header>
+      <p class="note" style="margin-top:0">Quand vous avez fini, téléchargez la fiche en PDF : vous pourrez l'imprimer ou l'envoyer. Faites-le pour chaque feuille.</p>
+      <p class="note" style="margin-top:0">Copiez le tableau affiché, puis collez-le dans Excel ou Google Sheets (Ctrl+V dans la case A1).</p>
+      <div class="row" style="margin:10px 0"><button class="btn primary pdfBtn" type="button">Télécharger la fiche en PDF</button><button class="btn" id="copyTsv" type="button">Copier le tableau</button></div>
+      <textarea id="tsvOut" readonly hidden></textarea>
+    </section>
+  </div>
+
+  <p class="foot">Fiche établie avec <b class="appName"></b> · Application pour les enseignants du primaire du Cameroun</p>
+</div>
+<div class="modal" id="payModal" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+  <div class="box">
+    <h2 id="pmTitle">Activer la version complète</h2>
+    <p class="why" id="pmWhy"></p>
+    <div class="price priceTxt"></div>
+    <ol class="steps">
+      <li>Envoyez <b class="priceTxt"></b> par Orange Money au <b class="omNum"></b>.</li>
+      <li>Envoyez la référence de la transaction au même numéro.</li>
+      <li>Vous recevez un code : saisissez-le ci-dessous.</li>
+    </ol>
+    <div class="row">
+      <button class="btn om small" type="button" id="pmCopy">Copier le numéro</button>
+      <a class="btn small" id="pmCall" href="#">Appeler</a>
+      <a class="btn wa small" id="pmWa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn small" id="pmSms" href="#">SMS</a>
+    </div>
+    <div class="row">
+      <input type="text" id="pmCode" placeholder="AH-XXXX-XXXX" autocomplete="off" style="max-width:200px;text-transform:uppercase" aria-label="Code d'activation">
+      <button class="btn primary" id="pmGo" type="button">Activer</button>
+      <button class="btn ghost" id="pmClose" type="button">Plus tard</button>
+    </div>
+    <p class="err" id="pmMsg"></p>
+  </div>
+</div>
+<div id="fsBar" hidden><b id="fsTitle"></b><span class="fsb"><button type="button" data-m="tot">Totaux</button><button type="button" data-m="det">Détail</button><button type="button" id="fsCard">Fiche élève</button><button type="button" id="fsClose" aria-label="Fermer">✕</button></span></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+(function(){
+/* ===== Réglages du propriétaire ===== */
+var APP_NAME='ÉvalClasse', FREE_LIMIT=10, MAX_STUDENTS=120, PRICE_FCFA=2000, OM_NUMBER='237658088100', OM_DISPLAY='+237 6 58 08 81 00';
+var HASHES=["cdd06ecd95e537c455cc5451f83dff293e1e45da5e0b7dac3f9793f2f8560e8d", "5cb3baa23ab4290390b163d264f3009d56c4a931fca738330115d9202f1e888a", "27789732c92edcdb5afe23ec8657e080b2d5602123d22eea88f5e83c053dcecb", "7c400cf1df8f1212c85bd643322c1c3a3a67c842d17e5fe145cea1a11e29db1b", "8c563873191c2ffd3663911279178cf1c57c5ec2a721c760ad549ece85d74463", "0397b0d36242414f4c3dcb178c4c95041ba4a2fe4dc86fb2ae1694ee141c7c59", "e5e9fcadf90feb7da05e08285cec8a895b49d455118d4bb6f72fd55902c528ca", "88c6aeafccd64ac8a96a5bdd64479a41bf7752c12777aaf1f1ff9f9be46d38ec", "3d7f4e08023c4b962c1fe13e6189416edff7d91b051be980ecfe6ba241b88905", "cb79d39eafff868ed08ab216ac4a58c7aa88e7c334eaee5a39e920d507ec1f88", "f021412c92df6707711197f32336edc0fc84f2fc93970ef4072f473ac96d492b", "0704005ee8f07ac1327b0a58f4c0a8c1c52331be8029f4b06b892788b2ca53bf", "2cfd13767bba51a622952aebda15ec0e33a51e24c4a0df5638691571368f14f6", "9912eccdbb1c225163448303bfa7bc0ed0c47d77186131d51863e804187e1ae1", "ba998c9a55e73d2ff7a3732b15ad4bfd6428b2a9b0aa869b57422e19bd88bc82", "47f29b536dfb872bbad8866e6a378eaffb9c244954e3f63fa7b3975eb56637a8", "d74141b3b73fefd7bf0c9c778b17ecedc67a499621d9ebba340a69290f5fa018", "b7173b392b49cd2ffc7b4d19b1ed500982d01f9e2a824d9684a179127cc3d423", "b7f624d733ca50478e10bb4b41aa9bb557604e5dee6e601e4d8991cc95ef01dd", "07a64dab9634257d43615844044a42bb3e026616f674011c716bd99c06a8ebe3", "927164488903e473476090944b8fe596ec8f614be2a9032be2c4c6d27235492a", "b49ce7e75f914ea18ff6fb321adf5900d2a712d82505e4ef472377eff67ffdca", "4cc961951213fb96203c89283730e4de08879ca336aca6e2d208f97fb3e30b9c", "2752f6baf6ef6e1ae5718ab43117a8dc57f4b117b2a81f5efd29644fb646a245", "6ce97d5ffd769d4ce43dd0186d1e89f6bad561e89bd1582cea7b0dc1ae84fc14", "d4acc550d697fee7681fd33300ba39f0c0293d0e3536ee9b326d2e45d1bc5d19", "fad12afe91330ab5d0da151c2af5aa8c81b36b7821ab6b4af8835c6c61b7fa3d", "df4503eb4b3494e85706cb83ca50277f622632d002b4a2d5c17b16ce6b74bcb7", "d28e51d1ad28dbb1abf16e64b64e44e28b2dc46a848537f72698ff153e0d5c84", "bb7dcb90f1809e2fc937605ac286284b973a76445b421bda7799c3359d17c8be", "85bf3fc3d10a53b89eff309ff6b7be7cffa7b27fa5d1c1fd7f14aa8b311ae73b", "aef20a71aa16457023e0145beb7770453582507c707a14f5390f3a673b057fd8", "174a259a59f1d4ddc606a0d4a3994ac7428301f7808db255fa369af3a1984046", "592d1df95b890101afdba0d434a7222ae06a468c3a9144fd14ab35a6b9d33853", "a8ae518b3b2ea1db856a4c19e3a0581fc0567462b9b5a752632a7263b38a0d2b", "edd0ce798bccc81e49e1e4e0d5bb56f6eca2768a6653cba7c083a99cdd8cb0ba", "99db3643263f4eada04cc8f0fe54562c39b7907e104172f4822dba89104e19a9", "13c10112ff73b561bfd47c6a13eef472a9a66c4ac018ba9f012d89bc16dc69f4", "0216d1076d792c983db0f02e3bba2c66a80cc06bda29dfaa52d88609e2017e79", "0c6bd3b6665e6ce8ea44639311ee2104e25e2753fdf6c509ec4f1cc80b1af038", "8581b7f79e201f698d35ceefed86dbcdd85ab7cf2b9f92d2f67bc178c193d8a6", "185eac4bc77f5cc4f78ff277f4df887443e9fae7670dc2815d4605ac6b16cfc4", "f9db46007a64b5b044ce3550b4f7b6df84d5c7888c245dfe297d10acc63d2212", "6c26abdc3a961246f347ae10ace73f987b57adcb7c2ebf0ffabcc6b93248f865", "8a432b0c5f0bce66021160f1076dd5bf76c7521d742346e76370bc4c0e7a2e98", "8379a941030601d3125a70d6b292a18eec734d32c6eb8dd8ece4f0182b4f49e0", "238a96b311f261c3ebaaf9d3a6330c662ba970153f04ffbf3dafb4d1a8f47709", "1899981aaef573b46a5ba9239e8161ae844b2fa314ef128e2d283fba5c498799", "237584db0ed05053c2935348b1daf6a76242e80c110b2826c27026e2b6ca714f", "24ff153ab43536d9216e2314f6d3686b8a2473b8ff9e63cdf532c36a9d9bf889", "8bd442862585ca50d485bc914ef7a2bdc70cacb0f0393ed529041d96783c49c7", "2d1baefce9667c8755cc000f727f9fb71b6286d40aef0515b6b633694a21f3f4", "cb61bb8f74da5a9c916b749fa953cf2c046c58a1ed8bf8a2842f4897ff68f9cb", "6f23ee87713618bb842374d4ec42fbccef3154285494e655f300200d6d288da8", "7cc018bddb1e8ce1ec7a9c93075c49d0b71b8f145f645c0fbafdc19522e76d63", "b495f0d8e95ddb22592608e600c5b196c16ef43a4f54e766dd78ec7fa35152e8", "e2aef678a245a15124cfed8b9d4502f45a7285b15d789e3a1458206f1ac943e7", "541a08162622c028d0d8b1123cb727d3c1706a00ee629146d1fa1c9e4f443efb", "f9f85de43bbc80369d4ec118ff1cc5af0d65ad455f491661e6582aacf5ec3ef7", "f35294f210ca2780bb7b970b6050efa84301cb02d08b6d3c16b3355500561045", "0098dc08654d26607327ac484bafaed506af6b14cdde39a86df1bfc8725bf150", "ef4316b695254707965619fe9925365485ca3a450fa42408675aa3a4f86b94f0", "b8d94e19ad0ebae7676a38a07666399eac71871598305e14503b899948ad1779", "c15caad8fdc8efe86e53611ee9db5f55397b7b278fcb78ce8976abc60ed6ddc8", "78c77f5ee1f118ab6312146009a195d8785bbcc4feca02fe0a64e4c46a116aea", "5ad34a05db8c8d86cefccf48d873ca24740867c171ef79cbb07abe39adca8619", "00817c6916ec61d2359ae077da2db40d9641e91ed94467d8f9dd271f4bbf4e03", "52eebd80003d882483e37ed432834617492cddec8678d195b6212ce2c462965e", "d0b05e29fa67ec005b490fe8d0638ec1c708681d48eb1b8fe569e2da58d8678b", "80e80d2dfdd7b816bbdd6f4e99daa387d16204dacd828979d35c6eeb6bfab5e6", "99f7f40bd6a35116a18698a42c22f666267405335693468b29691ebcf07885b9", "19e3d8e342ac91affc280fa3efc6d9076e082f4189dd90fde10beda4009203b8", "21daac057ab3d7769472d1bcfe7af37a9c5bffc1c908686a2fc3f1d251b08edb", "5f50768dee8ee50ae8db8d5fcb5e5ee7a8e64b052674875c9e63a3d0aa715c39", "4c2e683bc61ce7545936f142aa6550746eff957a74cfd55c73bea8460bbc1348", "731f75de0501b420402fcb38a29f194ee75b5ee54abfa6acf5a491dcc6257126", "75e5e537c1a06aa81f4d1ea14d6068873515b16bdaf34b872e665b804e676fa0", "714540bcedae51627f0e4e9280420b81db20a8aa8639d0136011cff9fc3b8f10", "4ea4fb5118a79474f4c77d8980d4024de2970cba929ed1820aab0c6af565b9b7", "d1a4b7ec00e18524fbaae8b48a6e715790741627c456972d0d926578e312ec26", "79e75637ce4a33833bb4d41fac2dac6653ee07ef3de0d48710b70dda481924d1", "0c91a7bd3057978ed571f7a73002b4f76761e3f977cff2f72fb7250cbdf9951b", "1a2d4578e1fa4adcb8e0ec099fad09c8f1254704b3bf66fea574fd733f660fba", "9a3cf0ff5540b1eb5a9b8912e6b1ab6452dbf3b917302eeb3cc0a7a7f7719245", "f0d55af39f088f4463773438a7ff7c72df296ab4c67b4275df178a28f5e13699", "ae835289208c6012641ed70d03eae35e377055839e0fe3edd81246d88a677163", "3a9cc73620128c310c9f348f051a44d94b74763e66f958e71d1f06f413a0a12b", "c3caaaffed97800647e8c3e6c587744bac8dbf9b5d988233dff09f53257bd5a3", "2a62542919d427930fc0709aacb214262de0d9e54478f91c8e2cc020ba89c58e", "efa898c1a1184cef9caa6dc560a83e852a158730f5889d07f0f214eebf3af1ec", "0a6ae154d03227587b308cdc0e70e2bccac2df1fc795939a5cd28b524b4a6de5", "b6404025ac818e2fd78b1fe6e9617b68aa743e12632fa222b1a232382337803e", "952e885c8a4d6a01104d81b32443c2561f01ce24f4d76da32c62c4d07b75509e", "892e5efa67117eaac9a939f2e4b0f321f9a2a5fed8665bf67a7e53315931a1a1", "827a6464a6837b31a59d77f5c758c46be40b982c657154aeee636d6d67607004", "62d2ccb0b6fa2968680a979e89ba8f07c6a37ddca7b7ece09120f2692ad8195b", "478e449e994d9c9190169eb80f3f9009cce2037e4fc9c140b913845730e0ea24", "9633e1080f68187b8e0acf75f540cd1cd889dbe69d5c0a0f297d1f17d9fa5e74", "8861f08af956ca82d4418f8d7851a697860937982fc5fbe58e53f215a9799898", "f009a3d33221c63b75e14ed0648a35e700990eeb9c4f74cbfd6aa70e1e9e89dc", "29e89eb9837ebd7277dbcd190a30e45174b9bf7e91f89c65dc0dbf154e49b6bf", "953a0da2478b2b4ffe58e1eba95cfac5646efd255dfd7763762fb983e582ea0e", "073b94003b23d92b73a8bce710217b03836d80df31e24bba6c052e1e0ddf88fa", "a22952b9cb23836e265e0ae8e531898dcdb49f428ee72b3011aba585227a7a70", "11fc846d58f4190781dcc069c709070084944b565ef574c063e7c0d8cdbbf100", "b41d8b40807650d69433afbfa8418fba0e49335ff2b6e1634e76f331e3a464a0", "3362cce1365d94f7c09d04e69c264c0f2c2ecaac5f348c351c9aa8c55f022c77", "24c128f766fe1cba483c291c9dda345ad8c50a8020816e0c95e82e31bcc73c79", "6d8e8523a017f8ffad1902d1a9317aa537ba99d841791972981943f4fcf0f942", "4e6065d23010c0277841f7ca5efcd1d029ffea81ad667bfd1084ea8b9e70749e", "29b61768ee420341f0192e1643533fc1471ce9ebe12078fc50795917dd2b9fde", "48da7135f508c079434a0ffe6171dfd5ad2e72b4c36467328f5734341a90fd27", "5b231257b3f383ac8b67476b18b7047cd0e672ff69e0e9055358f41004b5ab00", "f2fbd8830c4a6fc7755e6de1f1d9dd20d6a51e60b783cb3cf70d44e0b7ea061d", "6146f595df8d9b95895041a5a253a446d45460f1ae17adc7c5abe82717d4993d", "b8e677e70d3664045c15dd0ce43ed71f8e930d92473930619d87e3273130e876", "78cc9bbf9b66853536ee084bb18ba35b8226f760278137b3edb9df46dd255ffe", "fb283fc3bda9c369db56167182dca1cfcdc7ba641472e68f4b0be846b5ee0aac", "6dc52589335179d5e6205a2f78421eca1e102792886dfbdc3f3f36f8699a9d1f", "298aa650eb7c1c9cfc24adc80b5e7ab445102b3a66dec0f10c8dea3c864ff738", "be8daa8532208d4e7ec714b62fe1edb3e224f0901f89b255ac2667b73c59864a", "43e72d809e017031f051ede00640b20baea47b301f9d7b432007aa3b0d8e008e", "c990b376a7b3a525732410982377426e96ab872c298f8f87884aff675d796920", "edd70eca74399bcd5497950cd8659ef1b67ee10d20cbcf7920f20fd8a6d33c49", "5ec46343a9770b3927c3bf0ebadaef719c859fcab00b7d00444bf0f2eaa49658", "a4f65714be75f21acbf7976b204d081b1b4bdf396084b3cfe3006e0c85329c21", "4757c40d8c6437f078e389845cb22f69c24c7d1213ce6c594bfaa898d5dcd38f", "499e29bd70f5ad733c5279c1f8427082cae6c7751cc36a1a299da9a3a026ac66", "c5e93f6e44b5d2e5b28cf2d98d2851563cdc93eac611a99a0add08ae90302573", "21de2d518ee569fefdadbe0158450eaaaf697f0c5f0444b8022e7512a4944bac", "ecdffdd26be73c271abc190bfe5713df7e37d900fe65dcd2de458321d5258e33", "af5a255d1427533cf1c2f04e00d1d9e2fb5ba3ad15bba1925d9901e9a655bfc7", "35ad4812a73eef8c878c8587f79c35da7e067a0bef1d6836a24717bd232db2e5", "9104e159cab39276c1d89b7d2b01ad86494132f2ff8a48644392478423bc7ee3", "bf8f6fc0218b98d3fbff6574fa6f59b942f48066596b3da9338c13bec9119153", "9439828562e3435a1961eb212003470c264c0037dfe6460328fea6e600d42024", "1ddf2b2262954ea76baf6029522cbd1495b43dd65e8ad5f2a48b9b441ce30721", "8aa1a642eec44bd28cfd4d43c10afaa72b6f49d9d7fa1c5d694664874fd6366c", "bf9e3c3b590f7ad876992e4979f47321c9cac61ec39750512bdb382e4da20966", "e9c43df1dc9cc3641ce73e9cacd5b2db9c4580edd3a6d099564e03c534c00181", "a8b2ccb137adf6d7154902b19b576b036d0082702220769768cd877ef5ca5e87", "8c2600380565e6100840cdec58aee77406f0bad97ff64f34e136468daf27bdb1", "82c83cc0680e4be41010b7bd945ead5968c27efc1632418133b4f29c6a983775", "196b363016cd07da8745a7ef4e44c66ff3cd94ed89976dcc2bad91db44fe9a5d", "1ced55fce3b2350a36d25103e957ce50f87d620644041746074655e10e0a3686", "4b4bf3f10c4ac05d22e6e95f7ce33a69df07e2bfa50c375205c1895343a50543", "e88874adfd75baafaf87da327962c907c0fc1957338c8e3677f8d9221916724c", "38103dde62e84207c04bf5cc393ce9f8b411a1b3efb1e2b6809ac89c1b62b460", "1b001f66d262711ee27c43f8cbb2aa8fd8c67c6c31ed6c34c4c69375f6c4e172", "b621abf625dd888a6bf733c3a17bc2e6036fca69eae918359e91517dbfb1dbe9", "91bf914e7365ef0fb586e125d04c13bebc7dd9dc1f4ed59c5d9b02898319f8f7", "1196a85de4e16824dac4b299707b919c82be986cf6be68c99e5642d5acc14b3c", "f6d518c8b1350ab0f749394f9df5ffb5190758587ad7930702889c42f8e95079", "6cd6afa839beffb2c2c06c38ea4d11879eb62a4653d59a61f3a8f6ab798d958a", "fd2d4a97a0105cbf6f2e209f9448048da7519400a787248218892304415e2dc6", "e2e9e0af12a8729151e2b3cce1d838e4173533b5c6dce583ce7b08cf9efeaafd", "69982a8b4605a0e6508d49a2c569ccbc96a69038fa5eb7ad0d067b0b73aca5d5", "21f5e0fc485ed81152a04bef9e3bb9979415736f13715933f79840d4f6be801e", "2b7e34e78052b82201301d57c338a72b5610412665ff1683e8a18ff170585739", "017325f049e58386dd3a5dfcf9a3ae957bfebb4be50a047494ce7a69d9dbd598", "30022cf6d5b15e3299e197abb1ffe6fc46ef0a2d27c3ab128ca2ab494510aacc", "47f6f0b386a3fa2b5bccef88767b6b5f3f8a57717afe75ff7727028ee55a6f4f", "5ea557d6f5326652c0ab9c07bfbe0f729f0d6b43edd26bf75eb5abb42f14f1f7", "453e13f282448c2a41bcd1b15d19409c74fa3cdfde18f11e808fe027340a1edb", "f6839f2185e461904e885ee1ab3d1510bc5a4a86e31bf844ff98d83eae1c753e", "f902e8e9dbe70e05af281f6e3c4387b91698639fb6625185d2c14246403d85f2", "311461630dad20291aab55480add2e2565a2863c12a6bf3ad3beebd3295089e9", "9abb21a8c0912e1419ac3512d68bb67238304610cf6a963b40d23f5d331a5465", "5f28bff3266f82fbeedf8d7b5f557cf76a39825e4745a578af8130874f1c5040", "161a7018825e83ed0ef028406fd86405f9e00b822e0f7c46566c4eda82ee8a33", "3fb8f678e06379a54fd5a3daf5698a03d8e7f8ed27a13b999cd44f3d11964b0e", "9e8f23c3c748df0b571c0c23ce10c2a5c223a3ebfde05c540a7d9141dd324cd0", "41f7024423a1152e656fa53777c557192916e02fa9d6f05a22242323d2305eff", "cc2d0ec233e16b11dc2ee5d7f4e467e8547c287158b010e324995fd7b0fa05df", "9da18aab9eadc201b8abdb68e898086cd4ba885b963ec22e66210a1dd1b47346", "c1055d1752ad6ebb18da95d08091baa1828fb989372da67ea844f4f98ebf502f", "8659cde5c438ec8a0cc940144fd5f00aa11b8f11f7b78f603f6f458c890b5d3c", "052386233faace963e58ecebda636f496a5f28c7c1334cd9c24cb441ab196486", "86a26046433252c2f2a01a039d63948875f50cc56c67986f74815a988a2a3dc8", "939766d700e0558778fefc1b9b8c1e3b43e8e9d23f66275246fd634b37005efe", "b7dd201d9ac874b134a2d0510e9f2f577405586c87856f2d8f25bbcc87cafa77", "6b4ad78dfee54d1c16e5397f310f0e7f0c31d860dd02358536537b5bd6c3db20", "e6b2cc1c9efa3e993caa2ec235e5ae4e7296276d9c75a554645cd5f45d60afd1", "e979b73969b08441fe103f3433847b4d78d926974bab94f46f97d30c46394b0d", "fd3ece7799d7c8ac77d506e51fa9ff1b3af1cbc7d389ce4440bab7527134412e", "6c91b182a58ee49094e67a359cecc35bf39d31c265bd8a3f7e09547a11ae6406", "8d0f1e38b03f23bff0841d06adfb013ccfc9ca670dee2e18541d4938d064d445", "089f98ba36114faa7d934394ac8e89784b635b82e993feaacad34f38be0c1978", "e18648981a41c9711a6cdb597eda3441fe06effd562a6d26c69583c3b0be8c02", "a0758b0245a610779c8ed57f1f25dad36c3d46f02dc590de94d4527e6fbba2f6", "b9a5c5baa363be9b584b58c01337112829d2304776d64132549ea89f5bff959d", "e0991c33e82975daf9056b6ee9eac420f63e00bb570607affd2df9395768b8c3", "b32cb943099f6877b7125dfa58a38ca84ff5a67a490b0182007e62478f157665", "401bb3229d9029f696ff6403743a871e853b74d99aa300c3af32c4f3a3687ad6", "689d1ed518ec7bbd120f1e89e56b1592d2bdd03dac17c9b359033dd518e8152a", "601af8cacf4dc760f6da2196b4798039c74dee3cfcb79737b6212904ad81d55c", "63a1feef1881e10e5a29b4925d628cee674091f4319639c9310cfbdc3284d441", "29aa4541c22c689414a9618e115bf3bf5974510c0abc4de9e50d7cadbd0a06b0", "9b00546d6079301a9f063bfee7c710c8ee744ab15f3a69cde8da4373192c0926", "7521736fb8dd4d45bc6432f6be02a4a7c5c6c8f05db3deb8c6bdf0f8b248b202", "784a763df21c31043f85b98a7b9d123d6c38b9ef6bd6eeb1364c142eeb0ec220", "d22572b8a307311dcd66119341e19523b2b899a4769b8000ea382584a5413a1f", "7cc9084d5c0bc210e8274405b63ee4b6709073148dfa6dcc4b7554252a02d667", "3399e06bf3e75dcd6f51a0dfcb092f145c63b74652a13e79cdd39feb4d427693", "8042656cd0342f66d536ee2f8582367898cafe9ef51c7ce371e910ac9313b0e2", "0e22939f6f59b1c5825a08b527703e8246efd5ebf998b0e685e1cf19875b7965", "af959232c5c2fc41a59516c443f36af38754f366fc4bfc8c98f84dd4b6b96609", "53ee7116a6371bf5d0e2373e4370e8b2610d8d2c17d0bea9035082be319cc579", "b227fb82f8707d258469985fd4136fcbfeedd3f6c58565e2aadf1cb74c09e300", "7dcce40b1d49902dd12b0147676e8edccfb3ce3cbdb814e5384080fac89c7037", "9fbe04e585244c6676c92655e05142afe457bd3201b6cc3242de6d6316e7812e", "f34d6d5f18411e7db9074dbd2351a5278fb924940763d6c26ff0737ac5f8bfae", "ca4e02673fc89e195b21c6d267fe13b94f42304d226436da9987bfea74cbf909", "8f70c094b9588d7ab1c77dcada0fe675cd475026e06c6d303c4c9247d5fdaa72", "2b696b67e73b8ff0c83652a667e73295a2c616168ba059d2bab51c3b8afd36e1", "15a6fefdd5702edf05434aebfbdeeff72a68de5981a7930d8bc56af27aadbce0", "4d7e2f82b2008d7e3e59dfb0e4842d4f03e7d8d999ae3205325f8ab37d5f815b", "2a3be718afc5f08c043c1a5b04330ac5c091f4af01783fb9613538d85592dbd3", "3ceffcfd6916532664fe7072949bdac3c1d4af64dd66cc9cb4a85973d0e1333c", "55168b021fdb0001de63ff23cd05cdb629d6b0ba33424a9f992dfd6138c52b6c", "de5b2245a97e18598e325147cbd5383a07f067a61378e0819e20b1d8a42c8b15", "2b8d7689dbf521b4841ae9cd3f074526f28b8361851aeaf496083637d478bb10", "440a1a8bbd297e02e7493da57decdaf81d843ca0e0975d522844c9c9c381b124", "8d25db65976a6388eb89f3f22d2888b2f94e10c6391367b3f0760bc865f9370a", "c9e852a67c8212a0a778ff567a20fa8f378013e6ac8b170e0072480af9321fa2", "3b7488282e1923ab6a742c96841d208cf36bda1cd55f71e9f1d8a9efc4106d28", "c5bf86006cb7f94339b8f1c79bb7ae2e0fa9f085d102a4a11356f53ecf3d3a09", "d6ce0455886cd6c9046ace3b3427ef475c94e706c6c03714d78e9471c15b1cfb", "7f39b3dff1ce1c9767193228823545d2bf4b52f07a2623bf024b230fcbe34d2f", "e4b5faa7c088ffbaad2057b095b7997d7764fc5d83552b4221753767eb75a7c6", "2e03b0947103bc48b4762a8ff2176ac839bf057f0c0b66db030c5607a0d52c3f", "09f0092eeb8d4c58b064f9190fc8e69c9c753387b9ab406ebc94cfe858f3c9f8", "9f73886998941f37febd492b232cb1f7b2e5147d1b7dd08f563c54e2ca481cc7", "d34807bff7ebaac419091640083cdafea67a4a8f19aacb2b9823bbb3ae237e5f", "19359269c07b717d21288351e52a4dc7d83be119588b71478d6ee18b1b614002", "67d849661b9c9845a4245724e4bd7d2267e231d9c9a6a4384f4661fd1904c312", "62c17c2b375d153afb75e61103e76d61fd370d626659dc00657eb65dd93741ce", "a70bcfe459f017c8e31e6dfdce451994e9946a8436550ef61902d864ea7372f2", "32d7b5321285d1cf7319edd3d7d1d4cdef981f813393308696e9054ba21f2b3c", "27cf44a624e41acc58fc0e8cc604a01e4f097ec758e0617c5019c47cebdee335", "c6de92b7a9aca817f1111b1f69bb057e07d90d91245a1344f255c83bf697addd", "1e3e03b3e3bfd9fbe53fc9af7e1d919d6fa58b84de93f04c9c19d137b8a037d9", "fd491bc6d75017f85a579830886062981762c31a593821d0ed974990cc7f3ec0", "f049f80323511461f0c476b60b9184ce04b76d9f14b62341d1b896307ecb2da6", "b5b85074897274163a5f7130da35ee7338b17867d5140665e85f31c995c11d68", "af3f2ede6e809591c897aa11a6c792a25d5c94f652620054f529238f8f94ba6f", "f22af84cca005e701241efa881a9efb6a39a49131a849e922adb1306e4d4e9fd", "06b31f2597392f8539a4c2343d7372ddc737411c00edfd1d6b758e8490826500", "8358fac907115471118579030325effebd93f96bef1856635ecd9ae84e6ca3bb", "d3e6a7f071adcf1a8ac672869867a1cc99b6704d03de52d8b4ac14c0d874c0ec", "b84e762fe2204c70602c2788a726ec982b0ee5e1c5f2ea96cd44a61158713aa3", "a0a697ed0658421aec9038cdc8a50bb046df9fe886c97b37bc130b8c044e8fcb", "ca04e294491fbc284505d06a0bb02684c21d7fd5b03d452458b58846f9574e76", "105742dc0d439c240f9eb0705af5a7cae2ad9cf6b5f4d68fdd5a4e80b450a64c", "01a843b170e9de1f96b0a5288a4eae96f67042efcda98eed9c21531abb2825a9", "d467f993dbd986608d04615ed3a8c36dd9008312672927789762b83b3d3038a2", "c74e0fc71cff7a132fe6dc5dbbf23f9702b21c0767462591ac7044c70df1d917", "ef3a9ab2d0ac8f18908b988a851d7ccfcd6c7e180b694c6ab09301cf3c3a96a7", "58724d2064bff7806f3eb2b9899ce034577586f27502a9ba29f3ca57883f2400", "31f8a4d41cd1aeaaf894064bc6b853289802288b96bb300545a26df132c57283", "24aff30af5a676481dc024613a12fc8422e60f669cbdb253fde4c89e364b73d4", "55ff8955d3bb954db0606125bab32050ae0804d26e4123d1e21a60b2325fe457", "ea5aebc7d6fb2fc5ca31f415af3c35ea68bcd8ffae7db04bffb5a8579c892dfc", "7bed27265bf12f4586e05c8efc4c847b97ded4175de40859f6bc03c4497d4699", "c845cdb138ae8ec009262bd9464e6fd6c61eb0abe6cbe24d95edefaced5046bc", "601e3e75a1b07408ed2374c6c6cdf9124fd34b40e552d070d29011ea528f865b", "ef86d0f4caeeeac5120013f1ea3219c4107e786383249d7c1d9d128b86402865", "ef867ef1163e3f8628763a52846d38a36b5ca158342932c7d4ef86792e8f510f", "c39aebc97915c3a283f97ad3eb7ab7cb7449cf2d5f92ce3f7e5c9b51d9cc5791", "aa54d5dd25da9e64ead937725ee85d1786ed5db6faaab4bd6241adb938e45d46", "111454c2bd6e3a5551cf21e4812391c38f6ddf6daf40ef472734ca526219bc58", "ea9215c0f683c0fb46e386303ecf24f371269648f2c782a9bcc8485f794f7107", "62a4c33859c3a8019c2b1e404191d4269729a2d8f39704bc6544bbdaad237ce6", "ca1e2b63df618a0582b2d9b2ba625506a37c70cf3b481bbc0b31a6ef555be8c2", "8e499da6f8c37faebdaa149955eda27b904870cd2afe15a03bb956c94558128e", "f6be274e8015b131067bb961e22dbb4255bc98d56ecb2b35bac31a25e9abb0d3", "f17525313b8847f96004099168930f44f4c47087d5af4997beef614ada4b341f", "1ce73a0caa24307327adc941a5354ed3277bf2b4148abae5c641b98155b25b24", "c0894350d10175fd4edd1331b755c7c571f244fbc356bd6bc318d22a96a6275f", "1f29e42be316f5ad830a50dbe2e2338d1d441a0bef951d0086cdab5ea789a160", "999c821d32064dafb9e5b8d10b415a2cb29865e8f2a2d7921542ec8d006b1455", "7ce5ab01627acbb5c2d9cfe266d2038fe1d29e01116b59ca4fb60799394b4241", "a09e152d43007ce747f28a287df7373576684bced652f06ca3b22f14fd25d093", "1624e771d04c4ffcf3a6163364387534d74f6860e9c6c4e16c5b33da38552f55", "78727437eb48fd1a490335ee880f538dbb688a47b29d551e71235e31a04f29d3", "7a99a7f486b30f59e4f1ea79ec27fbaeeda310ad4e8a88efe96fb85541fb36ef", "e817ba73fc9e8519202df88155ce8cbbafbea71f763371cf27753fe9d4514d6d", "4d22118a6a52b818c1ba81f83b4b8aebb5c924c06721e5cc9310af1baab385d7", "aa669b046216478d7e3460677e30b643d9f644a513daa08aa28dce06e08dfa64", "4fc30b37f3236b887a17d513924f0f9e8643f9058f93ed0b1dd9bb15059d8e80", "b4046c0e269db138e2717c193ef878210cd9f81b6ca91ccf70a034f7a4613d9a", "30cad1ebefa871b71e4cdc1ee0851e17a46e1095f3137ca42b8f347cb7611c5c", "39a61f3d984f7285e734a212b43af92d91667414c3cdb638df174a5c8844489c", "8a06fca0d00f99ae9f2e73a4ee470093b7f2b89d49bb48fb91f6c9191118e920", "e7a9bed40b119706394106ee531f0485a49f4be58dffed48301474984f0f6872", "48abc81eb4d7dba8952975547d93aa69798ae32cb87934335a51c3b09578d9bc", "a7b7064a2e35ce6e337f69467731fc18b5d393836d4e99a07e70163090f42956", "f17df23b68ed490757cf280e5890666601323d74e6c3e0a6d361db596df9e892", "07fb69f7ac2463c65e4c9f8c6a3d843779ced309cac5611ba3ec47db4d3c45c3", "eab163738fc2fb893dfe31ff3d70a0c44b9713dcae4ca3190af78aa96fa4e434", "1de8bef34a10dd5059b0966dc67928f5fc6a081048c0fe6a0b40caa23b66f6ae", "0422fa24a05ee3a0f790940e43418a61cc350773c3bc62ae049e5bf58aa249ca", "8e8005f01a1b6e2dacd7b47563d2bd95f13d856b546754d299f0744e1d36ca33", "64aa8a8baaeb3229f48f138abd0a40540078ad3b541b0773f001676daa93e22c", "911beee161c2112f5ec8c35597416b32fcf1b640c60c7637204443c005ca74bb", "22593d2376bb7b0e1dd2b9dbbaaf290aa4e51468034761dd8892880a2ecf560a", "bc73bedd6ef8fbd95e18962474e15c2d5fdbcf1253fb0bff8da39b57916077c7", "52f22e7ac155b9251b3fc80622b3c140d9981497ac3a535edce6877cc40390b4", "8b0d85f823aed9656cb8c893dafe1c6319c00368a826eca0535c176144256ed9", "48e8f330b587c1c6c3f18564cb9462bfe8041f8929d1772df69347947e2602c9", "d20e86878d750b5279023e791fe3f3ea013733eabf51b2a8c4f9605b26c10fd5", "a7a770baa3ff26f9bfb27760a5b01c6eebf88b219c9feffdb7bcbd1fd83029cb", "37ae92d9ac6e5b6ae37ce240d15b38ee4a2080356b6e8b6bbd1917a3baf25819", "eb16f62b2a8b69e161c264f3f220b384146d5ef2953d240a2a1912749aa30c9f", "e8da2564a776c1becbfc4b2984004d8110b05d317ed1b15feb611de46733789b", "83c41f3add5b178930f44436ae2d824c9b64febef1c96964a0b822f8712ea439", "3e910e42b0d1ce06e1ee37430a0941ec68eb04cd40a66fb3720a2054eda20d96", "e00f614e0c57c48661b22d465e892498f5945ead5881545ff4938871b71abfec", "a1388f0e60c4e8cbd29e01fbeacf9a66c8cef160bf74d20434e47892582c44df", "9c3f1d4fe1bdb316ec7e0f9d659ba6fa36bc73104132216afc0f2203a4ae3d64", "d643cb2181e3c912d8e1aa461a2596fc3546dfbc54ec543e28fb59727f543cad", "6c83c2e6014baecd271b37d2e6fc1e88e704977305ea71edb6f1da697bbc0330", "18f37094fc5a6a79a20be4e8472530c5f4ca44bd3159df2717ac3cd63f6906c8", "017f5e769a85c16e485a606fb4db3cd2aee7ae0367f3a3aa6bd659f0d0c7a971", "ee221d9db9c963d6d1a9a6d047eb195b624bce1b3e13ffeb6ae2d48be6e8dc20", "cd9ffb5f050d6842885fb9e7f6f27363e2efb270ab6305fd090c8069dd8cbe43", "0bf08f517ad53664cbc80bd4e10dbcf32f5affe7f2d7c2d202aff707d4e3efeb", "2a26a212ac62764d280edb32eaf9169f7305d5ec434bf08cd6e0a79ebfa990af", "6fcf69deb0bd81aebd1a5397c87b4304f0f7672449102c80204b5a40ee52c0a7", "aa80b0004309a170a4d5361369b5a28cd5d3fe7388bc56b660d44a99832f4afb", "4385e4fc8c20d82516759750796680b9e1f8253775744ee9d291bf0be7065c8a", "a0c9e3aff598d79e317450d6fb8e4453f0285189a0052c10763979598e16514b", "ae30c15e6578dbb398eef471ce04cbcb7df3cc1b6270cce97d0a07b22bf28d12", "05083e91007220ba7d83447ad83ad7eb36893c31274be256d306ca146a615fed", "bcb11c37be669742b7c46cfb51932ccc527196bc4aeea268f7fd498cdffc1b50", "6476e43357d5b3d4db0af4cdc8df84105aeaefea0f757230172ac5d94e70c9b8", "a7cc43b8ca0ad72591d819633359e8d27c85fae8604aacbb2a925d454c17c5a8", "729f44d95b469be3c956ae9ed720161004863ecc70199d6ef00bfa01b295f291", "857bd5a2d60b58254f14952521f01c0c307ef3920ae15fe0a637737c686912c4", "95b45955037a800d7cdcec181b2c2f6501918d331d9851a24395a9ce101ef7b3", "1771738890846d5d9eaa079d0fbfec55548417fb558354ae9478560bfcfa4b6a", "a6152d36e7cf69b989ab81ff5a6bf90c87111ab9fd8ae04cb0028762a698039a", "6ab0c9991238a1928c0ee0388fe49457968d4d9dec2bacac95cce571955508aa", "65999ab2f9eeb4d0754931c36c4f08f2d43e2905a674f4243109105192b849d5", "4abef106b05a3b841165753f6f3b9863d0c602796395df0a07dd4cb2fe8a28ea", "5a1f8fdb980bf0ea4c20497b0279424b949accb26c2d59e5252c1879892aca1b", "8fd001d2b211236c9a6708e8a9c09756663e2223a0544854d1578e071476f092", "c0880b3c9390eee9a8517f6435389a0c87dd8fc6782d841f1dfb77ce9fc8336a", "200137c285b8bbf3a8c221ed41aad57efb0c172cbb750073769a9b3f7e2bcad5", "0daf987af048a7daa7a53b2b3eac32de9701e65d426c0aabbbbf3fda01bf5505", "d277e364e808cf576dbe46dfe3f2ee9cc0360b45a05cd3736ee992d859f7d7cf", "a8a94d1fca23990e891001e83472c3a0ff15018113e9ffa4c903ca6214e0073d", "4690a02d27bd36d24a9e22e689816ab8bd660302ecfb30401264b4fc31632374", "825eb50fd2ccbf1568c6c4d0b5c0787e261b6b14741901dbf2511803fd79721d", "198e0618f2d3613b7144b067bb39e440576f21d4bb1e952b4f24130f3752fa26", "d441068f99a95f6e1f9eb534fbea36a155c786a0046d0a32583cb8f1bddbb39a", "58469912b86e7664766b9597c9cae2d56920c0d5048b72463017df3da366cb1e", "2f44db3727e4dd5e0756178f07afa1ee8f140aed161d94c10946794ab8eafddc", "20cb31ff7ab6a7c161662025ed4198e49f47162792773530c2fbd59f7d347d2d", "2a5c5f5003da5bd5863f3fa521e08f3b69d959335e0f5fbc6afbf7fe5bc9004b", "25bb31aff83ed0db1ea5e9c9790566f9299cbb59421e67a175a4d97271e7a866", "381e1ef8ae858f2d28fb5cbe65fdeb0c5c263ae7261ef9236f00b1df2518611e", "dbf318bfb02f80d90c6178c6b3bca22ea8703f4207081a1093452797e9a07efa", "c0794eedfd83a00563446500590d4ccd3cd571dd8ff008476643b08c808a3f6a", "0181afd56601176b07184011734e0a3a7834c04d4de4c05a1bff6368b8588da4", "29d7fe946ce3e7fbf66e7a43bc87ed7983c2437a966d89a555133ef0b9bc4351", "c220abe4cd45885e5083d09e609d724b6589cdbcb36720b6c4ef8f9b9bb7563b", "a5014780316146df2c91a0c50f66da6ce8f3d6cce6c7dcd0ccc06b9a1316460c", "1d60a8a0440f9bce507a3d19e28ce6392c57b6cf032c81999d4bb98e9d76b677", "4689a2b749c5fb638ce821f5e9cbd935ba05c33a1ad62d7f2c1a8b06f5167f52", "acf49eda63a28a746d8db143f52b333015efd925c4c0bc1131bb2e1219ee4a5b", "591b16672f974a9b3b9f5c08641f8e02c4b5c0a396a57c2ef55dd20e0f9eb62f", "e3ec238944025437195ffb66cc0fc9f66ce50dd90dc02edaa4262871abb9e6d1", "0e2977704683440281cef6a726f1fcbc7cb91b47dc5a872c4943eadbb938f029", "5c8f7515715255158cf1c4377ef0cb1df28f6769af4bb7ab3cd3e58258daf236", "83242386469c98a5af3fb877688e03527c164109154ac4a15adaaaf1a222bfbd", "2baae7fa6bc9f80f70327b1d03cfc6f1c7ffe8e83b46e54c1e8c5a69d2df2b9f", "c9cc5fdbeb7c9dec59c58f8facf880d34ea040e2bf3926faed800cfba40a95a7", "b101d5bfa0de05387e4255d0bc5b50c1e20ffdb4d35c755819f70cf14bddb6a2", "a7213bd80ab38cfcf7e1613b30ff072c1a231b0a7fd7d51ffd99c1bf64936bcc", "1b9d01ffe2aebdeb179e972e078613376167d4e298e9950983a5959c707f997c", "71a5884e073b0c0c62380fb120868918184dee7ba8557e5367cf4a4d566f2a12", "e40e5d77fda8bb8e54b3099b2889f068f810971e43f29bed00528367e7226bd6", "d97bfddfc5b37ad45e486f2c04f23a84f270c7ccf7708bb2fb4f784b5475d3db", "262e4d5382fc95f64606e75c1f6fde4f6b1981da34d25e09e397dd9c7199b90d", "999dc1e0053185e2efd474ca757161d6e5fcbe9df39e4c8064b673e5f53fb685", "b0bb43e0d3cb9442575e8de5072fdc0b94ddd2d845a96c30ea481b8b48e23870", "7c60eda3df2910447dbe29b706b22be8fd5b5e17247e2d4651903c0ffd3abcd0", "330f30aeadd6375833de39012a334d08f7f50e515c0e24a57ce3cfc287d9b45f", "ff2a6d64602455e3c333a2834ecb28fd0cea1803a207a200aa3e3bee2b667a53", "5ebb6ab74217e8ecf8ee9973954f18d223607d04a13ecf7788d53233003fb02b", "664f4ab01f0f3182929d9b55c91ea5d203fad1626f063a0caefd01eea3a29670", "164443efbf17fadd4274ffe52aa09d60e9a1051671bb4510b09d81f4c2b51a9d", "a53c8b77a9bee53d2706f450a3f8256d27fb10b1271ea3b83893567e491e89b2", "45dec0dd1847ce439436b1194f68f61465952bdfdb22448abc3413fded558028", "5bdad1db929edea43b6dc67c8764bd3e2371baf503b6204a75b9623a03710016", "2c8f1f6c9ce308365fb44ee74ecbab52e4560330429d63dfac09932ab0d7c756", "a6d9484e12b94b508f54a08a8fbe8fa7541519e0dc0d8beba9a87a2ee0324bd1", "e72aef256b6b2ec00e836caba95dd15d1820666d4d33a305aa682daee3a39c9d", "b30191bf7cea949173a72e821b28c21f056d2455380cce8499cab7329d15c925", "dd92e9df0cd559f9e507065db29c7de58e803880c25c056e5a5de0b83e195ee6", "06e2ee21de0681221f5b7f83526401f494bd5f6b8501a00842028007f239f351", "179c511b857952418d3055e172d76180a7c33d40c6f0924b9f1ac929552fe88b", "9bed838b9f9e88245ec6fede5b745f149f2705e123339bd8693a9d761ba74250", "a64d741a4c9a94bcc0c31a770088a4d3efbfb276303b1e17b592055f234271f1", "5f1316a68d15dae565bbfe8e8b0a0980b989569179eb95a74928d4f395989d62", "fa77cb55294f36fe6e68b4eea94094b95a58379eeb7ccef1670edc3a71e7c8d4", "b8dd0f2f49679e9334ab99cc3d3f05fafe8a22ee6a3ec0b26ae050924d61fe85", "ed999ea4e7bbb691cf307416b3891521679936b1b1d0565c7a07e039f96f6a52", "e5d8b0f518b14b6825f5a2a3cea6b61e59ad93550ff49c24b329cda04a10aaaf", "754208ff29afad9792e806ead2520e346c03887916cad4eb30801e86d7c763c3", "d376c7288409e87ba55d7613ceff62e7b817394109c9fedc0fc4e2664ab8ffde", "292d0bd18904f76f4fbbb765d5c292d872c23fa849913135942698c512be1428", "e52147365fb35e7fc7f639ad59499f191f1591dbcf89a0328bef09e6cf08f9aa", "fad3c5b657892042d5b48c16fe07bb9a50f023c443536dfeda5b10f9407154b5", "0fc051f2794f7d920dfd8d023a2f3fece4e71dcd0e19282caad08de2b5b33d06", "4785639c2c0e07f025e769c56094abb905cc2af1583a64eef17fb1cd2d1845c1", "1b29f8897cc684ce1593d1270b96cb2641fa3ebb7481211c370e0174ff26e72e", "5431d863c401b117fb350dae8ea49dd3d3af6913db9ea4de49da9a4f56a5f14e", "2235792c18408d1b97ee31cf422a589daa76413cf9c2a965ce130794169cd5b6", "fda099fa5e2fef0d3980633ad6f4a6f583ed1dccc875b3e71cceea44de523169", "110d56ff53f7d6f757257636a2a6545c5116abab3e92b8e8e4eab7d1726b41c5", "7f036ad7a0eeeda0fa6731af6c0973d533e2753f372f4c194a91a3e25bf43eef", "0b0949585c5533bf413e15a81e396580c833dc2a6861e9e265588271df37d448", "c08e9fc893baef6c4e7cd3d7eb0a28370c0ece9e68609d1467e3c2fbd7b68e43", "460286c22c1bc58dc9c77ad68420255ae86a1a161d3d3e3d94de17f07b8a9722", "e46ce0b2e08ec4a1b85d63d1bf48d6fcca17f3021b9bd6343cbef91bbaad4064", "5860311f3525d3ffde4d4c9017045190aaf59e8afb389f90c07fe0aff13c691b", "4a2c71e3fae611f7dc37e3a7140a8233aff43c7544efbf54890f37c0dd107aee", "ca66cf40b5d5a5a89d87ccce4d66b28a319143f89086b285ddf6dbc5f8f509d7", "ded32d1f8529037b4b1f8ac093e726c0555ca7064c6d9f8fd2c687fb31e70fbe", "3a3f9a04116cbbe61036dd2d3fecf0110972d99e46c31e34e706d0927d89edc8", "96761c54f6080b8df91ed559819a34e45f6cce07335a203875eee18ddac0ae63", "5fe0d2318d7ee3d6a6701fc68fcb825e9c38b1ed22f16e7a4fb4a8699faf6d9d", "070ebf79b0b35c8d3bc48e8da591d30178142a60efd5be633eee00a643d3f9a2", "d817a20b8a75840755a9592839442ff2abf1e328bb7df62510741328a789d86f", "8d992ae3b1660f4e2d544beaea1472abb4bc4b3463aa3c4c5f0ad112691c8fd2", "14be56945ab6a87ff49a779d982c3f7aa61377a9c3ebbc9d588cfb7622f08706", "f186a94e30450741a052703510a935f14e1c138f2f952658605369603dcb6be9", "aac81fd7746b8d426cad862e1452fa0545f7c43fa3d18e2475fa1f2969d677ba", "1ece3146274dcfabd416d86ca05f82274e910aac3315420b283d6975bcf2f0db", "c353f03e47d0f04e2663a7ce1eb362ecfcc1fbcb82e5e6ef68c7df692c5d1350", "7c9cec6a327d3e98287b702dc633b8f963f73fe56fcbc4606718b2b7955e92c1", "d4b0edf3fd9d157024cacf288f00f13a5b7eafa430279ad6f2fdcb4b0cd60c3c", "16d5599186cb1860be863387b77956af010471c91b62fa553ff5c1b1584fefa9", "7667fd8c05db5ad130f53e59c472f883035a4a4466ebc6372250531428fda921", "9b49cf13fae587a676774d8f0bbce437950a7eaa59ab6a5eabebe07dea0ea210", "9aa27ee772a10a833fa6020f8be0426278689a740419a861b63cdffaada8a868", "8e86a4484bf0a2ee45884b8b14687c779713ee129ff3ed6118fb62079c647c5c", "d15bd780f4dd5608ed9f7e718e6e9c1ae8b0966315b2b91031c29c715ca2ee78", "df1d1923ce694f4d99b52a1dc833f541d0768433fac5e45ee22e70d3c4e21f7f", "70e43be473290a2819a5cf9cefc0717c2e5a5a607080f1629dfa7c5153272d7e", "0091940397f09988f2f3f05e48d06d2a032f27d8ae9f71547f55a5dc6949a206", "b45238b00c31e67b6128eb2c9249de6c555bd447f1409c339681f328b9ff294d", "5cacaf084b918ae9ba4f131f70b05341c6319d8afe55a1e8038594543df95e15", "ab98edee8f25c14cc365d8d5afaa7969882e3a2f9d118b7b98ad8b9c28a967a2", "cb0ad19902d087496d338482646d0f00fddee37fddb00c08cb315be6076a359f", "5b540c6aed710e83c8210d4743843c0994e5358f66dff97ef595007703e2351f", "ff1d5cb209dcc960d15d98bb740616d2abfce97e6fdc5775e4e9b688625309d3", "2dcf43a0a3ca0abc1ce1890cfd47eac14a2a7a8b945df0702a0cad239c3ed86b", "c223991fe5a257bd869f9bbe46c748dbe6f5a22c734c94723c9d056c2e15a5fd", "38d16ac55280a57d4709adfcb3e5b39ae36e0cde019053c0042cbf2f39813011", "77d6e3b826243f861b3ebf1b62be8eff325a300d70568b533988492ffd0d2a86", "06b87d504f07290070a96435f04a837e2c2a9984f0f3fc83b36fd64e22b07b98", "0fb84228806e27b8ee655a6953d9ca38f9dcc2c45a03b903db7b245bd29a32b3", "f1957eba0de5fc2d2ea52b748f720d9428c2c7aecc6b94fe8e3f46cbcb5d01e9", "2703239147b2008593bf08df537984d2da004aa885982e4b5c63a5f3861d19b0", "ffeffac945449a9c99e8a49d7d89ef2809f983632be1fd2c3f4779bb3d578e6a", "dedbc59ac717bf71121da01ecc821b23d82c71b13737e29f1f7e57539166d2f0", "94a3e204e6837d1379db9f6da80d5bc19b35eb5ca937ed05494de21f0bda2ae4", "03829e0242d312b4dea42c61ab0673dc74c9d25f19fa6aa39ae222185bdb68ea", "461b2d8e00604a5ae305ab4794ac5d9ed3c2e00eb9b1ae13b4de29a80ba32e0f", "b085a2c1f5ed98e477b9a5e1bcae0061592889bfd05ebd0c2beb47939b9f9f8f", "39fb6eec3e60a071b49c7e70de0ae19b734edf95f159180561dadba932d620ec", "781be92ca45f0a25b287ebf597e03aa8b459e075616758f5db3755739f98385b", "8ffafee462945026014ccdca1a06a19c9b62556e4de081d35ca028f4445a454a", "63d98134801156ceb8c5e14b42e10058d6817cfd87b880403e0f3467aa4a18fc", "1d62df5c5f7cf7a195bc68946dbd722926ea8f9b518d9e94bb6865543285b553", "63a2d31dadc63162938349b01700b9ce95ca98162711a7666e9c9b1585020e0b", "1425198f7c0402d26204b51fb49259e52e7d9e87d395940e754e4b7fd703873d", "560c2b6c885096d9e07303c16d348742f9ab596bd62e1979238f2f12333464d3", "a3e943547d44a86da8ae82f96e83026c7aa88cb4cbd9484d6702b78eb72ee872", "9d660a1d38885cbb74891c58e0870f97760db90c2d8beee50586c732c26f3dd8", "cd1c61a3ab18390c3e57e8a228bf0e97acec38c34ab40e8979e32ae295d702ba", "8767a85f6467e043ea0547e495ee11d4c7c022e26cf68cae87cf774bcb8a6a88", "eb52d0c04351fdf2546effe27879f514d094fc5ed7584df548a452e25d1abd37", "a776b88bbf3d7148d3dbd8cbf5dc986e4ab36e4535fb323e1dfe08dacff095c6", "a2e5d0639d15dad30acad20736a9273612f3ac630cacc4eb378319409c2b034d", "c6de7c760fb68174e7f7ebc5484d7715e2b924874be4efead2d03f8166d15050", "e0232e1ee9a4e87b6a0bbb7d38c44d7276465b15429d4370bfce0624432ef2f4", "e994671edf2e17a8ac004c7063a1cd0298374aad49ba327976d12742f55dc7b3", "7fdff4e912e346605c479c7e639f1ab1e1ff5d53f95000e3dc5c77e930629848", "496597ab47ea1e85755564d2a5fdc15a1a83cee994c6a65b86e11112808562b1", "588cea6e14f8ac38156d4a47ff5827b72895b82ed72c2d1d5b684719257de15b", "462bae09b5df8ecf36e14d3adf5616b136cd58f9df8c0284bbdbbe3dd35883bb", "8351cf7fc77bb3fc698f5dc6bedb53f14c8347498cba4a78745d405ecb32a9f1", "34765f8bd8b8b351b5b54b599873ce33031adf942a662f2539ead038441cd07f", "d5f0bf0ecd18203e615be664706aa8ad89e0583eabcf70941b496cfa44897bf8", "22f2df70a8ee405fa264bcb35413ff7478e881a0f5d3efaed875f6b13efe215a", "3a0c19f625b9d1c9e8517371f19f8ac8319a29f9dacbd718bfd98083780f48ca", "378bb2578c863a5fc509dece9a5a55f3d16f0cff7703708f898df0ebd81d996b", "8ad425866a15fb1e36dc8b5593331749adf1a471529c1073813b82c4d1d9bb33", "1d0f85e87a93b119003632af97277d6486cb84d09a31d87e332286054dfc4394", "a1a8437f4bbb2afccfb37fe72bb722e99d89885fc9bf7ae99ae070ff78a56d75", "1bc1c5798ca1c37e0823416e411128de0408a179f9c4334e5374ee5f4fe2bb0f", "c01c4b78a675ac8dfcb851fd78eb408c2f4d9c0aead529d57cccac36e770bec8", "bd8307b6888e4d615501355ad0b63d29464d47eddc154b59ffdd52250f79fcd0", "c25365d855ae2323d45014db267c21e7e3db60a5799d9062a7743954b4d17a89", "8225d80434ea7b3aca21e74cf9354fb819b215f476235eae37bbfb2322b06ffc", "e73a3d12c29c139171af4e2d8dd49b495f927381ae256b539517797eec1576f7", "223efdc2d85282d9f1a3a1d88c9527a9c685530573fb5f7b7715d550ccb67e7d", "9612cff482dec98f6d1deddf97a15c55110201353ee999bd4202a9864d6089cd", "9d01d3bd93eeb5608a860b3d8bd5e86f9105c331a6d17b08c911214e0d1091ea", "aee50eeeafac56c25f8d07ce4a4b7d7f386041f5c41dab51969c2317e138848b", "ad7711b7f28836271e2963d38d664980be0f18c45c163539dd32ae84ded7a2e6", "6bd1255bab6eea1b0aa80b69058b798851f843dc5ddcea13fea12d36ef1c38dc", "ac99c764f756602bb46be73c0669a9529fc3ddccbb36a9ba7ace5f05c1b65dce", "a6fbae67552e8e3949f846d3696e1e95b97c212336b79993cec59d995382f996", "1f752c1c6e57f868a422adbbd2ed835b08447c3caca64e95a1a2fe82b1124b31", "1d8418f324c6434bcd7012e97c471c779e32d49ec6f99a0183f9e930baeb30a0", "508354440567a5880a9a3a93acd2ee3d1df932b9e86f66e241f0fbbb2c5756f5", "3622497ba8f53363c30a86294fa297a1ef610ca458f1a9db4fdf7df10f1e9c14", "16043934a3053319b48f068973da1223e8edc075d1578b5b3e9175fe5e9e4fa7", "2c08fa0d607f295e1f45e332f8993b1a824b1cda5c1ce4d3be21076fe9d723ee", "62334219c5697940ad7a7a829ff7fa77d40d9b2e08db94a41e31b605f9170326", "db89dc01f58bac626f4edd2adbe228f4f657f81bc672767ebbdcf2ddefce9e60", "f9b2a52f0c6ca0a330263f85e046fcc5d1dab0a995b96994659670b2d5395df1", "add6c1d79ee6588c5cadb892e680548632aa2c1da6706d660bf105933ec3ba0a", "6f0ad7d28aacde58b8f1a9c049a74d7037ada49ca29777268b098fdb591ec5b1", "bf2f0a3c6360ca95baac5665522ae2ecfe2bdd70cddfc6ad43cf65e8637737c9"];
+var OWNER_HASHES=['84ab933de42bec49f530f50f4b2320a53283d4ef5d33e666bc27a0052bef849f'];
+var KEY='evalclasse-v1';
+
+/* ===== Données du Cameroun ===== */
+var REGIONS=[
+ ['Adamaoua','DE L\'ADAMAOUA','ADAMAWA',['Djérem','Faro-et-Déo','Mayo-Banyo','Mbéré','Vina']],
+ ['Centre','DU CENTRE','CENTRE',['Haute-Sanaga','Lekié','Mbam-et-Inoubou','Mbam-et-Kim','Méfou-et-Afamba','Méfou-et-Akono','Mfoundi','Nyong-et-Kéllé','Nyong-et-Mfoumou','Nyong-et-So\'o']],
+ ['Est','DE L\'EST','EAST',['Boumba-et-Ngoko','Haut-Nyong','Kadey','Lom-et-Djérem']],
+ ['Extrême-Nord','DE L\'EXTRÊME-NORD','FAR NORTH',['Diamaré','Logone-et-Chari','Mayo-Danay','Mayo-Kani','Mayo-Sava','Mayo-Tsanaga']],
+ ['Littoral','DU LITTORAL','LITTORAL',['Moungo','Nkam','Sanaga-Maritime','Wouri']],
+ ['Nord','DU NORD','NORTH',['Bénoué','Faro','Mayo-Louti','Mayo-Rey']],
+ ['Nord-Ouest','DU NORD-OUEST','NORTH WEST',['Boyo','Bui','Donga-Mantung','Menchum','Mezam','Momo','Ngo-Ketunjia']],
+ ['Ouest','DE L\'OUEST','WEST',['Bamboutos','Haut-Nkam','Hauts-Plateaux','Koung-Khi','Menoua','Mifi','Ndé','Noun']],
+ ['Sud','DU SUD','SOUTH',['Dja-et-Lobo','Mvila','Océan','Vallée-du-Ntem']],
+ ['Sud-Ouest','DU SUD-OUEST','SOUTH WEST',['Fako','Koupé-Manengouba','Lebialem','Manyu','Meme','Ndian']]
+];
+/* [discipline, barème total, détail Oral/Écrit/Prat./S. être] */
+var N2=[['Français',30,'Oral 12 · Écrit 15 · S. être 3'],['Anglais',30,'Oral 12 · Écrit 15 · S. être 3'],['Cultures nationales',20,'Oral 10 · Écrit 6 · Prat. 2 · S. être 2'],['Mathématiques',40,'Oral 6 · Écrit 30 · S. être 4'],['Sciences et technologies',40,'Oral 6 · Écrit 7 · Prat. 20 · S. être 7'],['Valeurs sociales',20,'Oral 3 · Écrit 8 · Prat. 5 · S. être 4'],['Valeurs citoyennes',20,'Oral 3 · Écrit 9 · Prat. 5 · S. être 3'],['Développement personnel',20,'Oral 5 · Écrit 2 · Prat. 11 · S. être 2'],['TIC',40,'Oral 4 · Écrit 10 · Prat. 20 · S. être 6'],['EPS',20,'Oral 2 · Écrit 2 · Prat. 12 · S. être 4'],['Éducation artistique',20,'Oral 2 · Écrit 4 · Prat. 12 · S. être 2']];
+var N3=[['Français',30,'Oral 12 · Écrit 15 · S. être 3'],['Anglais',30,'Oral 12 · Écrit 15 · S. être 3'],['Langue nationale',20,'Oral 10 · Écrit 6 · Prat. 2 · S. être 2'],['Mathématiques',40,'Oral 8 · Écrit 28 · S. être 4'],['Sciences et technologies',40,'Oral 6 · Écrit 7 · Prat. 20 · S. être 7'],['Valeurs sociales',20,'Oral 3 · Écrit 3 · Prat. 10 · S. être 4'],['Valeurs citoyennes',20,'Oral 5 · Écrit 13 · S. être 2'],['Développement personnel',20,'Oral 5 · Écrit 3 · Prat. 10 · S. être 2'],['TIC',40,'Oral 4 · Écrit 10 · Prat. 20 · S. être 6'],['EPS',20,'Oral 2 · Écrit 2 · Prat. 12 · S. être 4'],['Éducation artistique',20,'Oral 2 · Écrit 4 · Prat. 12 · S. être 2']];
+var LEVELS={
+ 'SIL':{label:'SIL (Section d\'initiation au langage)',base:N2,note:'Barèmes provisoires, identiques à ceux du niveau II. La grille du niveau I n\'est pas encore intégrée : remplacez-les par ceux de votre grille officielle.'},
+ 'CP':{label:'CP (Cours préparatoire)',base:N2,note:'Barèmes provisoires, identiques à ceux du niveau II. La grille du niveau I n\'est pas encore intégrée : remplacez-les par ceux de votre grille officielle.'},
+ 'CE1':{label:'CE1 (Cours élémentaire 1re année)',base:N2,note:'Barèmes du niveau II, repris de la grille du CE2. Comparez-les à votre grille officielle et corrigez si besoin.'},
+ 'CE2':{label:'CE2 (Cours élémentaire 2e année)',base:N2,note:'Barèmes du niveau II. Comparez-les à votre grille officielle et corrigez si besoin.'},
+ 'CM1':{label:'CM1 (Cours moyen 1re année)',base:N3,note:'Barèmes du niveau III, repris de la grille du CM2. Comparez-les à votre grille officielle et corrigez si besoin.'},
+ 'CM2':{label:'CM2 (Cours moyen 2e année)',base:N3,note:'Barèmes du niveau III. Comparez-les à votre grille officielle et corrigez si besoin.'}
+};
+
+
+/* ===== sha256 ===== */
+function sha256(s){
+  function r(n,x){return (x>>>n)|(x<<(32-n))}
+  var K=[],H=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225],i;
+  var cand=2,cnt=0;
+  while(cnt<64){var pr=true;for(i=2;i*i<=cand;i++){if(cand%i===0){pr=false;break}}
+    if(pr){K[cnt]=(Math.pow(cand,1/3)%1*4294967296)|0;cnt++}cand++}
+  var b=unescape(encodeURIComponent(s)),l=b.length,bytes=[];
+  for(i=0;i<l;i++)bytes.push(b.charCodeAt(i));
+  bytes.push(128);while(bytes.length%64!==56)bytes.push(0);
+  var hi=Math.floor(l*8/4294967296),lo=(l*8)>>>0;
+  bytes.push((hi>>>24)&255,(hi>>>16)&255,(hi>>>8)&255,hi&255,(lo>>>24)&255,(lo>>>16)&255,(lo>>>8)&255,lo&255);
+  for(var o=0;o<bytes.length;o+=64){
+    var w=[];for(i=0;i<16;i++)w[i]=(bytes[o+4*i]<<24)|(bytes[o+4*i+1]<<16)|(bytes[o+4*i+2]<<8)|bytes[o+4*i+3];
+    for(i=16;i<64;i++){var s0=r(7,w[i-15])^r(18,w[i-15])^(w[i-15]>>>3),s1=r(17,w[i-2])^r(19,w[i-2])^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+    var a=H.slice();
+    for(i=0;i<64;i++){var S1=r(6,a[4])^r(11,a[4])^r(25,a[4]),ch=(a[4]&a[5])^(~a[4]&a[6]),t1=(a[7]+S1+ch+K[i]+w[i])|0,S0=r(2,a[0])^r(13,a[0])^r(22,a[0]),mj=(a[0]&a[1])^(a[0]&a[2])^(a[1]&a[2]),t2=(S0+mj)|0;
+      a=[(t1+t2)|0,a[0],a[1],a[2],(a[3]+t1)|0,a[4],a[5],a[6]]}
+    for(i=0;i<8;i++)H[i]=(H[i]+a[i])|0;
+  }
+  return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}).join('');
+}
+
+/* ===== état ===== */
+function defaultYear(){var d=new Date(),y=d.getFullYear(),m=d.getMonth();return m>=7?y+'-'+(y+1):(y-1)+'-'+y}
+function discFor(level){return LEVELS[level].base.map(function(d){return {name:d[0],bar:d[1],detail:d[2]}})}
+function blank(){return {ver:3,sheets:[],owner:false,unlocked:false,stage:'welcome',ready:false,mode:'tot',
+  p:{region:'',dept:'',deptOther:'',arr:'',school:'',director:''},
+  c:{level:'',teacher:'',year:'',n:''},
+  disc:[],students:[],ui:{sheet:0}}}
+var S=blank();
+function load(){try{var t=localStorage.getItem(KEY);if(t){var o=JSON.parse(t);if(o&&o.p&&o.c&&o.disc){S=Object.assign(blank(),o);if(!o.ver||o.ver<2)migrate();if(S.ver<3)migrate3();return true}}}catch(e){}return false}
+function migrate(){
+  var mp=function(e){e=+e;return Math.floor((e-1)/2)*4+((e-1)%2)+1};
+  S.students.forEach(function(s){var ev={},sd={};for(var e=1;e<=12;e++)ev[e]=S.disc.map(function(){return null});
+    Object.keys(s.ev).forEach(function(e){ev[mp(e)]=s.ev[e]});
+    if(s.sd)Object.keys(s.sd).forEach(function(e){sd[mp(e)]=s.sd[e]});s.ev=ev;s.sd=sd});
+  if(S.ui&&S.ui.t>0&&S.ui.v>0)S.ui={t:S.ui.t,v:S.ui.v===3?5:S.ui.v};S.ver=2;
+}
+function migrate3(){
+  var ORD=['1re','2e','3e','4e'],TR=['1er','2e','3e'];S.sheets=[];
+  for(var e=1;e<=12;e++){var used=S.students.some(function(s){return (s.ev[e]&&s.ev[e].some(function(v){return v!==null}))||(s.sd&&s.sd[e]&&Object.keys(s.sd[e]).length>0)});
+    if(used)S.sheets.push({id:e,name:ORD[(e-1)%4]+' évaluation du '+TR[Math.floor((e-1)/4)]+' trimestre',kind:'eval'})}
+  var u=S.ui||{},id=(u.t>0&&u.v>0&&u.v<5)?(u.t-1)*4+u.v:0;
+  S.ui={sheet:S.sheets.some(function(s){return s.id===id})?id:(S.sheets[0]?S.sheets[0].id:0)};S.ver=3;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var uid=0;function nid(){return 's'+Date.now().toString(36)+(uid++)}
+function newStudent(){var ev={};for(var e=1;e<=12;e++)ev[e]=S.disc.map(function(){return null});return {id:nid(),name:'',sex:'G',ev:ev}}
+function limit(){return S.owner?100000:(S.unlocked?MAX_STUDENTS:FREE_LIMIT)}
+
+/* ===== utilitaires ===== */
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function num(v){return (v===null||v===''||v===undefined||isNaN(+v))?null:+v}
+function fmt(x,d){return x===null||x===undefined?'':x.toLocaleString('fr-FR',{minimumFractionDigits:d===undefined?2:d,maximumFractionDigits:d===undefined?2:d})}
+function fnum(x){return x===null||x===undefined?'':(Math.round(x*100)/100).toLocaleString('fr-FR')}
+function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},2800)}
+function de(x){return /^[AEIOUYÉÈÊÎÔÂ]/i.test(x)?"D'"+x.toUpperCase():'DE '+x.toUpperCase()}
+function cote(a){return a<11?'NA':a<14?'ECA':a<18?'A':'AP'}
+function coteLabel(c){return c==='AP'?'A+':c}
+function appr(a){return a>=16?'Très bien':a>=14?'Bien':a>=12?'Assez bien':a>=10?'Passable':'Insuffisant'}
+function barSum(){return S.disc.reduce(function(a,d){return a+(+d.bar||0)},0)}
+function curSheet(){return S.sheets.filter(function(s){return s.id===S.ui.sheet})[0]}
+function chosen(){return !!curSheet()}
+function isSyn(){var s=curSheet();return !!s&&s.kind==='syn'}
+function evKeys(){return S.sheets.filter(function(s){return s.kind!=='syn'}).map(function(s){return s.id})}
+function sheetTitle(){var s=curSheet();if(!s)return '';return s.name||(s.kind==='syn'?'Synthèse':'')}
+function newSheet(kind){var used=S.sheets.map(function(s){return s.id}),id=0;for(var i=1;i<=12;i++){if(used.indexOf(i)<0){id=i;break}}
+  if(!id){toast('Maximum 12 feuilles.');return}
+  S.sheets.push({id:id,name:'',kind:kind||'eval'});S.ui.sheet=id;save()}
+function sheetLabel(s,i){return s.name||('Feuille '+(i+1))}
+function regionObj(){return REGIONS.filter(function(r){return r[0]===S.p.region})[0]}
+function deptName(){return S.p.dept==='__other'?S.p.deptOther:S.p.dept}
+
+/* ===== calculs de la vue courante ===== */
+/* v = 1 ou 2 : évaluation du trimestre ; v = 3 : synthèse du trimestre */
+var PCACHE={};
+var ABV={'Oral':['O','Oral'],'Écrit':['É','Écrit'],'Prat.':['P','Pratique'],'S. être':['S','Savoir-être']};
+function partsOf(d){
+  if(!d||!d.detail)return null;var key=d.detail+'|'+d.bar;if(key in PCACHE)return PCACHE[key];
+  var out=[],sum=0,ok=true;
+  d.detail.split(' · ').forEach(function(x){var m=x.match(/^(.+?)\s+(\d+(?:\.\d+)?)$/);if(!m){ok=false;return}var a=ABV[m[1]]||[m[1].charAt(0).toUpperCase(),m[1]];out.push({n:m[1],ab:a[0],full:a[1],m:+m[2]});sum+=+m[2]});
+  var res=(ok&&out.length&&Math.abs(sum-d.bar)<1e-9)?out:null;PCACHE[key]=res;return res;
+}
+function sdOf(s,e,k){return (s.sd&&s.sd[e]&&s.sd[e][k])||null}
+function totalOf(s,e,k){
+  var d=S.disc[k],pt=partsOf(d);
+  if(S.mode==='det'&&pt){var a=sdOf(s,e,k);if(!a)return null;var t=null;a.forEach(function(v){var n=num(v);if(n!==null)t=(t||0)+n});return t}
+  return num(s.ev[e][k]);
+}
+function splitOf(total,d){var pt=partsOf(d);if(total===null||!pt)return null;var cum=0,prev=0,out=[];pt.forEach(function(p){cum+=p.m;var c=Math.round(total*cum/d.bar);out.push(c-prev);prev=c});return out}
+function subsOf(s,e,k){
+  var d=S.disc[k],pt=partsOf(d);if(!pt)return null;
+  if(S.mode==='det'){var a=sdOf(s,e,k);return pt.map(function(p,j){return a?num(a[j]):null})}
+  return splitOf(totalOf(s,e,k),d)||pt.map(function(){return null});
+}
+function subsView(s,k){
+  if(!chosen())return null;
+  if(!isSyn())return subsOf(s,evNum(),k);
+  var all=evKeys().map(function(e){return subsOf(s,e,k)}),a=all[0];if(!a)return null;
+  return a.map(function(x,j){var v=[];all.forEach(function(r){if(r&&r[j]!==null)v.push(r[j])});return v.length?v.reduce(function(p,q){return p+q},0)/v.length:null});
+}
+function rowEmpty(x,e){return !x.name.trim()&&!x.ev[e].some(function(v){return v!==null})&&!(x.sd&&x.sd[e]&&Object.keys(x.sd[e]).some(function(k){return x.sd[e][k].some(function(v){return v!==null})}))}
+function flatCols(){
+  var c=[];S.disc.forEach(function(d,k){var pt=partsOf(d);
+    if(pt)pt.forEach(function(p,j){c.push({h:d.name+' - '+p.full+' /'+p.m,get:function(r){var s=subsView(r.s,k);return s?s[j]:null}})});
+    c.push({h:d.name+(pt?' - Total':'')+' /'+d.bar,get:function(r){return r.notes[k]}})});
+  return c;
+}
+function evNum(){return S.ui.sheet}
+function notesOf(s){
+  if(!chosen())return S.disc.map(function(){return null});
+  if(!isSyn())return S.disc.map(function(d,k){return totalOf(s,evNum(),k)});
+  var ks=evKeys();
+  return S.disc.map(function(d,k){var v=[];ks.forEach(function(e){var a=totalOf(s,e,k);if(a!==null)v.push(a)});return v.length?v.reduce(function(x,y){return x+y},0)/v.length:null});
+}
+function calc(){
+  var bs=barSum(),rows=S.students.map(function(s){
+    var notes=notesOf(s),t=null;
+    notes.forEach(function(v){var n=num(v);if(n!==null)t=(t||0)+n});
+    var avg=(t===null||!bs)?null:Math.round(t/bs*2000)/100;
+    return {s:s,notes:notes,total:t,avg:avg,rank:null};
+  });
+  rows.forEach(function(r){if(r.total!==null)r.rank=1+rows.filter(function(o){return o.total!==null&&o.total>r.total}).length});
+  return rows;
+}
+
+/* ===== écrans ===== */
+function show(stage){
+  S.stage=stage;
+  $('welcome').hidden=stage!=='welcome';$('setup').hidden=stage!=='setup';$('work').hidden=stage!=='work';
+  window.scrollTo(0,0);save();
+}
+function plan(){
+  var b=$('planBadge');$('trialBar').hidden=S.unlocked;
+  if(S.owner){b.className='badge pro';b.textContent='Propriétaire · sans limite'}else if(S.unlocked){b.className='badge pro';b.textContent='Version complète'}else{b.className='badge';b.textContent='Essai gratuit · '+FREE_LIMIT+' élèves maximum'}
+}
+function fillConsts(){
+  document.querySelectorAll('.appName').forEach(function(e){e.textContent=APP_NAME});
+  document.querySelectorAll('.priceTxt').forEach(function(e){e.textContent=PRICE_FCFA.toLocaleString('fr-FR')+' FCFA'});
+  document.querySelectorAll('.omNum').forEach(function(e){e.textContent=OM_DISPLAY});
+  document.querySelectorAll('.freeN').forEach(function(e){e.textContent=FREE_LIMIT});
+  document.querySelectorAll('.maxN').forEach(function(e){e.textContent=MAX_STUDENTS});
+}
+
+/* ----- accueil ----- */
+function renderWelcome(){
+  $('goSetup').textContent=S.ready?'Retourner à ma fiche':'Commencer l\'essai gratuit';
+  if(S.unlocked)$('goSetup').textContent=S.ready?'Retourner à ma fiche':'Commencer';
+  $('goNote').textContent=S.unlocked?'Version complète activée.':'Vous pouvez essayer sans payer avec '+FREE_LIMIT+' élèves.';
+}
+$('goSetup').onclick=function(){show(S.ready?'work':'setup');if(S.stage==='setup')renderSetup();else renderWork()};
+$('planBadge').onclick=function(){renderWelcome();show('welcome')};
+function afterUnlock(){
+  plan();renderWelcome();
+  if(!$('setup').hidden){$('nstu').max=limit();$('nstuHint').textContent=S.owner?'Aucune limite.':'Maximum '+MAX_STUDENTS+' élèves.'}
+}
+function tryActivate(raw,m){
+  var c=String(raw||'').toUpperCase().replace(/\s+/g,'').replace(/[–—]/g,'-');
+  if(!c){m.textContent='Saisissez le code reçu.';return false}
+  var hh=sha256('moyennes-v1:'+c);
+  if(c.replace(/\D/g,'')===OM_NUMBER||c.replace(/\D/g,'')===OM_NUMBER.slice(3)){m.textContent='Ce numéro est celui où se fait le paiement. Saisissez le code d\'activation reçu après paiement.';return false}
+  if(OWNER_HASHES.indexOf(hh)>=0){S.unlocked=true;S.owner=true;save();m.textContent='';afterUnlock();toast('Accès propriétaire : aucune limite.');return true}
+  if(HASHES.indexOf(hh)>=0){S.unlocked=true;save();m.textContent='';afterUnlock();toast('Version complète activée.');return true}
+  m.textContent='Code non reconnu. Vérifiez les caractères ou demandez-le à nouveau après paiement.';return false;
+}
+$('codeGo').onclick=function(){tryActivate($('codeIn').value,$('codeMsg'))};
+
+/* ----- fenêtre de paiement ----- */
+function openPay(why){
+  if(S.unlocked)return;
+  var msg='Bonjour, j\'ai envoyé '+PRICE_FCFA+' FCFA par Orange Money pour activer '+APP_NAME+'. Référence de la transaction : ';
+  $('pmWhy').textContent=why||'';$('pmMsg').textContent='';$('pmCode').value='';
+  $('pmCall').href='tel:+'+OM_NUMBER;
+  $('pmWa').href='https://wa.me/'+OM_NUMBER+'?text='+encodeURIComponent(msg);
+  $('pmSms').href='sms:+'+OM_NUMBER+'?body='+encodeURIComponent(msg);
+  $('payModal').hidden=false;
+}
+function closePay(){$('payModal').hidden=true}
+$('pmClose').onclick=closePay;
+$('payModal').addEventListener('click',function(e){if(e.target===$('payModal'))closePay()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('payModal').hidden)closePay()});
+$('pmGo').onclick=function(){if(tryActivate($('pmCode').value,$('pmMsg')))closePay()};
+$('pmCopy').onclick=function(){$('copyNum').onclick()};
+$('trialPay').onclick=function(){openPay('Votre essai gratuit est limité à '+FREE_LIMIT+' élèves par classe. La version complète accepte jusqu\'à '+MAX_STUDENTS+' élèves.')};
+$('copyNum').onclick=function(){
+  (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(OM_NUMBER):Promise.reject()).then(function(){toast('Numéro copié')},function(){var r=document.createRange();r.selectNodeContents(document.querySelector('.omNum'));var s=getSelection();s.removeAllRanges();s.addRange(r);toast('Numéro sélectionné')});
+};
+
+/* ----- mise en place ----- */
+var draft=null;
+function renderSetup(){
+  draft={p:Object.assign({},S.p),c:Object.assign({},S.c)};createBtnArm.on=false;createBtnArm.cut=false;
+  if(!S.ready){draft.p.region=draft.p.region||'';}
+  var rs='<option value="">Choisir…</option>'+REGIONS.map(function(r){return '<option'+(draft.p.region===r[0]?' selected':'')+'>'+r[0]+'</option>'}).join('');
+  $('region').innerHTML=rs;fillDepts();
+  $('arr').value=draft.p.arr;$('school').value=draft.p.school;$('director').value=draft.p.director;
+  $('level').innerHTML='<option value="">Choisir…</option>'+Object.keys(LEVELS).map(function(k){return '<option value="'+k+'"'+(draft.c.level===k?' selected':'')+'>'+LEVELS[k].label+'</option>'}).join('');
+  $('teacher').value=draft.c.teacher;$('year').value=draft.c.year||defaultYear();
+  $('nstu').value=draft.c.n;$('nstu').max=limit();
+  $('nstuHint').textContent=S.owner?'Aucune limite.':S.unlocked?'Maximum '+MAX_STUDENTS+' élèves.':'Essai gratuit : '+FREE_LIMIT+' élèves au maximum.';
+  $('cancelSetup').hidden=!S.ready;$('createBtn').textContent=S.ready?'Enregistrer les modifications':'Créer ma fiche';
+  $('setupErr').textContent='';document.querySelectorAll('#setup .bad').forEach(function(e){e.classList.remove('bad')});
+  renderBare();
+}
+function fillDepts(){
+  var r=REGIONS.filter(function(x){return x[0]===draft.p.region})[0],h='<option value="">'+(r?'Choisir…':'Choisissez d\'abord la région')+'</option>';
+  if(r){r[3].forEach(function(d){h+='<option'+(draft.p.dept===d?' selected':'')+'>'+d+'</option>'});h+='<option value="__other"'+(draft.p.dept==='__other'?' selected':'')+'>Autre (à saisir)</option>'}
+  $('dept').innerHTML=h;$('dept').disabled=!r;
+  $('deptOtherBox').hidden=draft.p.dept!=='__other';$('deptOther').value=draft.p.deptOther||'';
+}
+function renderBare(){
+  var lv=LEVELS[draft.c.level];
+  if(!lv){$('levelNote').textContent='Choisissez la classe pour afficher ses barèmes.';$('bareTable').innerHTML='';return}
+  $('levelNote').textContent=lv.note;
+  var tot=0,h='<thead><tr><th style="text-align:left">Discipline</th><th>Barème</th><th style="text-align:left">Détail des évaluations</th></tr></thead><tbody>';
+  lv.base.forEach(function(d){tot+=d[1];h+='<tr><td style="text-align:left">'+esc(d[0])+'</td><td><b>'+d[1]+'</b></td><td style="text-align:left;color:var(--muted)">'+esc(d[2])+'</td></tr>'});
+  h+='<tr><td style="text-align:left"><b>Total</b></td><td><b>'+tot+'</b></td><td></td></tr></tbody>';
+  $('bareTable').innerHTML=h;
+}
+$('region').addEventListener('change',function(){draft.p.region=$('region').value;draft.p.dept='';fillDepts()});
+$('dept').addEventListener('change',function(){draft.p.dept=$('dept').value;$('deptOtherBox').hidden=draft.p.dept!=='__other'});
+$('level').addEventListener('change',function(){draft.c.level=$('level').value;renderBare()});
+$('cancelSetup').onclick=function(){show('work');renderWork()};
+$('createBtn').onclick=function(){
+  var p=draft.p,c=draft.c,bad=[];
+  p.arr=$('arr').value.trim();p.school=$('school').value.trim();p.director=$('director').value.trim();p.deptOther=$('deptOther').value.trim();
+  c.level=$('level').value;c.teacher=$('teacher').value.trim();c.year=$('year').value.trim();c.n=parseInt($('nstu').value,10);
+  function chk(id,ok){$(id).classList.toggle('bad',!ok);if(!ok)bad.push(id)}
+  chk('level',!!c.level);chk('region',!!p.region);chk('dept',!!p.dept);if(p.dept==='__other')chk('deptOther',!!p.deptOther);
+  chk('arr',!!p.arr);chk('school',!!p.school);chk('teacher',!!c.teacher);chk('year',!!c.year);
+  chk('nstu',c.n>=1&&c.n<=limit());
+  if(bad.length){if(bad.indexOf('nstu')>=0&&c.n>limit()&&!S.unlocked)openPay('Votre classe compte '+c.n+' élèves, mais l\'essai gratuit est limité à '+FREE_LIMIT+'. Activez la version complète pour aller jusqu\'à '+MAX_STUDENTS+'.');$('setupErr').textContent=(bad.indexOf('nstu')>=0&&c.n>limit())?('Le nombre d\'élèves ne peut pas dépasser '+limit()+(S.unlocked?'.':' en essai gratuit. Activez la version complète pour aller jusqu\'à '+MAX_STUDENTS+'.')):'Complétez les champs en rouge.';return}
+  var levelChanged=S.ready&&S.c.level!==c.level;
+  if(levelChanged&&!createBtnArm.on){createBtnArm.on=true;$('setupErr').textContent='Changer de classe remplace les barèmes et efface les notes saisies. Cliquez de nouveau pour confirmer.';return}
+  createBtnArm.on=false;
+  S.p=p;S.c=c;
+  if(!S.ready||levelChanged){S.disc=discFor(c.level);S.students=[]}
+  while(S.students.length<c.n)S.students.push(newStudent());
+  if(S.students.length>c.n){
+    var extra=S.students.slice(c.n);
+    var used=extra.some(function(s){return s.name||Object.keys(s.ev).some(function(e){return s.ev[e].some(function(v){return v!==null})})});
+    if(used&&!createBtnArm.cut){createBtnArm.cut=true;$('setupErr').textContent='Les '+extra.length+' dernières lignes contiennent des données et seront supprimées. Cliquez de nouveau pour confirmer.';return}
+    S.students.length=c.n;
+  }
+  createBtnArm.cut=false;
+  S.ready=true;if(!S.sheets.length)newSheet('eval');save();show('work');renderWork();toast('Fiche enregistrée');
+};
+var createBtnArm={on:false,cut:false};
+
+/* ----- fiche de travail ----- */
+function renderWork(){
+  var r=regionObj(),dep=deptName();
+  $('work').querySelector('.fr').innerHTML='<span>MINISTÈRE DE L\'ÉDUCATION DE BASE</span><span>DÉLÉGATION RÉGIONALE '+(r?r[1]:'')+'</span><span>DÉLÉGATION DÉPARTEMENTALE '+esc(de(dep||''))+'</span><span>INSPECTION D\'ARRONDISSEMENT DE L\'ÉDUCATION DE BASE '+esc(de(S.p.arr||''))+'</span>';
+  $('work').querySelector('.en').innerHTML='<span>MINISTRY OF BASIC EDUCATION</span><span>REGIONAL DELEGATION OF '+(r?r[2]:'')+'</span><span>DIVISIONAL DELEGATION OF '+esc((dep||'').toUpperCase())+'</span><span>SUB-DIVISIONAL INSPECTORATE OF '+esc((S.p.arr||'').toUpperCase())+'</span>';
+  $('idSchool').textContent=S.p.school;
+  $('idClass').textContent='Classe : '+S.c.level+'  |  Titulaire : '+S.c.teacher+'  |  Année scolaire : '+S.c.year;
+  renderTabs();
+  renderDisc();renderGrid();plan();
+}
+var CI=0,cardAuto=false;
+function setFull(on){
+  var sc=$('grid').parentElement;sc.classList.toggle('full',on);$('fsBar').hidden=!on;
+  document.body.style.overflow=on?'hidden':'';
+  if(on){$('cardBox').hidden=true;$('fsTitle').textContent=($('idEval').textContent||'Fiche')+' · '+S.c.level;sc.style.top=$('fsBar').offsetHeight+'px'}else sc.style.top='';
+  $('fsToggle').textContent=on?'Réduire':'Plein écran';
+}
+$('fsToggle').onclick=function(){setFull(!$('grid').parentElement.classList.contains('full'))};
+$('fsClose').onclick=function(){setFull(false)};
+$('fsCard').onclick=function(){setFull(false);$('cardBox').hidden=false;$('cardToggle').textContent='Fermer la saisie par élève';renderCard();$('cardBox').scrollIntoView({block:'start'})};
+$('fsBar').addEventListener('click',function(e){var m=e.target.dataset.m;if(!m||m===S.mode)return;S.mode=m;save();renderGrid()});
+function syncCard(){
+  var ok=chosen()&&!isSyn();$('cardToggle').hidden=!ok;$('fsToggle').hidden=!chosen();
+  document.querySelectorAll('#fsBar [data-m]').forEach(function(b){b.hidden=isSyn();b.setAttribute('aria-pressed',String(b.dataset.m===S.mode))});$('fsCard').hidden=!ok;
+  if(!chosen()&&$('grid').parentElement.classList.contains('full'))setFull(false);
+  if(!ok){$('cardBox').hidden=true;return}
+  if(!cardAuto&&innerWidth<700){cardAuto=true;setFull(true)}
+  if(!$('cardBox').hidden)renderCard();
+}
+function renderCard(){
+  if(CI>=S.students.length)CI=S.students.length-1;if(CI<0)CI=0;
+  var s=S.students[CI],e=evNum(),det=S.mode==='det',h='';if(!s)return;
+  $('cardPos').textContent='Élève '+(CI+1)+' / '+S.students.length;
+  $('cName').value=s.name;$('cSex').value=s.sex;
+  S.disc.forEach(function(d,k){var pt=partsOf(d);
+    h+='<div class="cd"><b>'+esc(d.name)+'</b> <span class="mu">sur '+d.bar+'</span><div class="cdi">';
+    if(pt&&det){var a=sdOf(s,e,k);pt.forEach(function(p,j){var v=a?a[j]:null;h+='<label>'+esc(p.full)+' /'+p.m+'<input type="text" inputmode="decimal" data-k="'+k+'" data-j="'+j+'" data-max="'+p.m+'" value="'+(v===null||v===undefined?'':v)+'"></label>'});h+='<label>Total<output data-ct="'+k+'"></output></label>'}
+    else{var v2=s.ev[e][k];h+='<label>Total /'+d.bar+'<input type="text" inputmode="decimal" data-k="'+k+'" data-max="'+d.bar+'" value="'+(v2===null||v2===undefined?'':v2)+'"></label>'+(pt?'<label>Détail<output data-cs="'+k+'" style="font-size:.85rem"></output></label>':'')}
+    h+='</div></div>'});
+  $('cardBody').innerHTML=h;cardSummary();
+}
+function cardSummary(){
+  var s=S.students[CI];if(!s)return;var rows=calc(),r=rows[CI];if(!r)return;
+  document.querySelectorAll('#cardBody input').forEach(function(i){var n=num(String(i.value).replace(',','.'));i.classList.toggle('over',n!==null&&n>+i.dataset.max)});
+  document.querySelectorAll('#cardBody [data-ct]').forEach(function(o){o.textContent=fnum(r.notes[+o.dataset.ct])});
+  document.querySelectorAll('#cardBody [data-cs]').forEach(function(o){var k=+o.dataset.cs,sv=subsView(s,k),pt=partsOf(S.disc[k]);o.textContent=sv?pt.map(function(p,j){return p.ab+' '+(sv[j]===null?'-':fnum(sv[j]))}).join(' · '):''});
+  $('cardSum').innerHTML=[['Total',fnum(r.total)+' / '+barSum()],['Moyenne',r.avg===null?'-':fmt(r.avg)+' / 20'],['Rang',r.rank===null?'-':r.rank],['Cote',r.avg===null?'-':coteLabel(cote(r.avg))],['Appréciation',r.avg===null?'-':appr(r.avg)]].map(function(x){return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'}).join('');
+}
+function cardGo(d){CI=Math.max(0,Math.min(S.students.length-1,CI+d));renderCard();$('cardBox').scrollIntoView({block:'start'})}
+$('cardToggle').onclick=function(){var b=$('cardBox');b.hidden=!b.hidden;$('cardToggle').textContent=b.hidden?'Saisir élève par élève':'Fermer la saisie par élève';if(!b.hidden){renderCard();b.scrollIntoView({block:'start'})}};
+$('cClose').onclick=function(){$('cardBox').hidden=true;$('cardToggle').textContent='Saisir élève par élève'};
+$('cPrev').onclick=function(){cardGo(-1)};$('cNext').onclick=function(){cardGo(1)};$('cNext2').onclick=function(){cardGo(1)};
+$('cName').addEventListener('input',function(){var s=S.students[CI];s.name=$('cName').value;save();var i=document.querySelector('#grid tbody tr:nth-child('+(CI+1)+') input[data-sf="name"]');if(i)i.value=s.name;update()});
+$('cSex').addEventListener('change',function(){var s=S.students[CI];s.sex=$('cSex').value;save();var i=document.querySelector('#grid tbody tr:nth-child('+(CI+1)+') select');if(i)i.value=s.sex;update()});
+$('cardBody').addEventListener('input',function(e){
+  var t=e.target;if(t.dataset.k===undefined)return;var s=S.students[CI],k=+t.dataset.k,v=t.value.replace(',','.').trim(),en=evNum();
+  if(t.dataset.j!==undefined){var j=+t.dataset.j;s.sd=s.sd||{};s.sd[en]=s.sd[en]||{};var a=s.sd[en][k]=s.sd[en][k]||partsOf(S.disc[k]).map(function(){return null});a[j]=v===''?null:(isNaN(+v)?a[j]:+v)}
+  else s.ev[en][k]=v===''?null:(isNaN(+v)?s.ev[en][k]:+v);
+  save();
+  var gi=document.querySelector('#grid tbody tr:nth-child('+(CI+1)+') '+(t.dataset.j!==undefined?'td[data-c="s'+k+'_'+t.dataset.j+'"]':'td[data-c="t'+k+'"]')+' input');if(gi)gi.value=t.value;
+  update();
+});
+function renderTabs(){
+  var h=S.sheets.map(function(s,i){return '<button class="btn small tab" type="button" data-sh="'+s.id+'" aria-pressed="'+(s.id===S.ui.sheet)+'">'+esc(sheetLabel(s,i))+(s.kind==='syn'?' (synthèse)':'')+'</button>'}).join('');
+  if(S.sheets.length<12)h+='<button class="btn small primary" type="button" id="addSheet">+ Ajouter une feuille</button>';
+  $('tabs').innerHTML=h;
+  var cs=curSheet();$('shCfg').hidden=!cs;if(cs){if(document.activeElement!==$('shName'))$('shName').value=cs.name;$('shKind').value=cs.kind}
+}
+function renderGrid(){
+  syncCard();
+  if(!chosen()){
+    $('idEval').textContent='';$('gridTitle').textContent='Notes des élèves';$('pasteToggle').hidden=true;$('pasteBox').hidden=true;$('modeSeg').hidden=true;
+    $('grid').tHead.innerHTML='';$('grid').tBodies[0].innerHTML='';$('cardToggle').hidden=true;$('cardBox').hidden=true;
+    $('gridNote').textContent='Cliquez sur « + Ajouter une feuille », écrivez son titre, puis saisissez les notes.';
+    update();return;
+  }
+  var ro=isSyn(),det=S.mode==='det'&&!ro;
+  $('idEval').textContent=sheetTitle()+(ro?' (moyenne des feuilles d\'évaluation)':'');
+  $('gridTitle').textContent=sheetTitle()||(ro?'Synthèse':'Notes des élèves');
+  $('pasteToggle').hidden=ro;if(ro)$('pasteBox').hidden=true;
+  $('modeSeg').hidden=ro;
+  $('modeSeg').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.m===S.mode))});
+  $('gridNote').textContent=ro?'La note de chaque type d\'évaluation et de chaque discipline est la moyenne de toutes les feuilles d\'évaluation. Pour modifier une note, ouvrez la feuille concernée. O = Oral, É = Écrit, P = Pratique, S = Savoir-être.':(det?'Sur téléphone, faites glisser le tableau vers la gauche ou utilisez « Saisir élève par élève ». Cases jaunes : saisissez la note de chaque type d\'évaluation (O = Oral, É = Écrit, P = Pratique, S = Savoir-être). Le total de la discipline se calcule seul. Une note plus grande que son barème devient rouge. Élève absent : laissez ses cases vides.':'Sur téléphone, faites glisser le tableau vers la gauche ou utilisez « Saisir élève par élève ». Cases jaunes : saisissez le total de chaque discipline. L\'oral, l\'écrit, le pratique et le savoir-être sont répartis automatiquement selon les barèmes (O, É, P, S). Une note plus grande que le barème devient rouge. Élève absent : laissez ses cases vides.');
+  var nCols=3+5,L0='';S.disc.forEach(function(d){var pt=partsOf(d);nCols+=pt?pt.length+1:1});
+  function colL(n){var s='';n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
+  for(var ci=0;ci<nCols;ci++)L0+='<th class="lt'+(ci===0?' stick n':ci===1?' stick nm':'')+'">'+colL(ci)+'</th>';
+  var h0='<tr class="r0"><th class="stick g" rowspan="3"></th>'+L0+'</tr>';
+  var h1='<tr class="r1"><th rowspan="2" class="stick n" style="min-width:34px">N°</th><th rowspan="2" class="stick nm">Noms et prénoms</th><th rowspan="2" style="min-width:60px">Sexe</th>',h2='<tr class="r2">';
+  S.disc.forEach(function(d){var pt=partsOf(d);
+    if(pt){h1+='<th class="gh" colspan="'+(pt.length+1)+'">'+esc(d.name)+'<span class="sub">sur '+d.bar+'</span></th>';
+      pt.forEach(function(p){h2+='<th class="sh" title="'+esc(p.full)+'">'+esc(p.ab)+'<span class="sub">'+p.m+'</span></th>'});
+      h2+='<th class="sh">Total<span class="sub">'+d.bar+'</span></th>'}
+    else h1+='<th rowspan="2">'+esc(d.name)+'<span class="sub">sur '+d.bar+'</span></th>'});
+  h1+='<th rowspan="2">Total<span class="sub">sur '+barSum()+'</span></th><th rowspan="2">Moyenne<span class="sub">sur 20</span></th><th rowspan="2">Rang</th><th rowspan="2">Cote</th><th rowspan="2" style="min-width:110px">Appréciation</th></tr>';
+  $('grid').tHead.innerHTML=h0+h1+h2+'</tr>';
+  var b='';
+  S.students.forEach(function(s,i){
+    b+='<tr data-id="'+s.id+'"><td class="stick g">'+(i+4)+'</td><td class="stick n">'+(i+1)+'</td><td class="stick nm"><input type="text" data-sf="name" value="'+esc(s.name)+'" placeholder="Nom et prénoms" aria-label="Nom de l\'élève '+(i+1)+'"></td><td class="sx"><select data-sf="sex" aria-label="Sexe"><option value="G"'+(s.sex==='G'?' selected':'')+'>G</option><option value="F"'+(s.sex==='F'?' selected':'')+'>F</option></select></td>';
+    S.disc.forEach(function(d,k){var pt=partsOf(d);
+      if(pt)pt.forEach(function(p,j){
+        if(det){var a=sdOf(s,evNum(),k),v=a?a[j]:null;b+='<td class="nt sb" data-c="s'+k+'_'+j+'"><input type="text" inputmode="decimal" data-k="'+k+'" data-j="'+j+'" value="'+(v===null||v===undefined?'':v)+'" aria-label="'+esc(d.name+' '+p.full)+'"></td>'}
+        else b+='<td class="nt sb ro" data-c="s'+k+'_'+j+'"></td>'});
+      if(!ro&&(!pt||S.mode==='tot')){var v2=s.ev[evNum()][k];b+='<td class="nt" data-c="t'+k+'"><input type="text" inputmode="decimal" data-k="'+k+'" value="'+(v2===null||v2===undefined?'':v2)+'" aria-label="'+esc(d.name)+'"></td>'}
+      else b+='<td class="nt ro tt" data-c="t'+k+'"></td>';
+    });
+    b+='<td class="res t"></td><td class="res m"></td><td class="res rk"></td><td class="res c"></td><td class="res a" style="text-align:left"></td></tr>';
+  });
+  $('grid').tBodies[0].innerHTML=b;
+  var gh=$('grid').tHead.rows;$('grid').style.setProperty('--h0',gh[0].offsetHeight+'px');$('grid').style.setProperty('--h1',gh[1].offsetHeight+'px');
+  $('fsTitle').textContent=($('idEval').textContent||'Fiche')+' · '+S.c.level;
+  update();
+}
+function update(){
+  var rows=calc(),trs=$('grid').tBodies[0].rows,over=0,ro=isSyn();
+  function setCell(td,val,max){if(!td)return;var inp=td.querySelector('input');
+    if(inp){var n=num(String(inp.value).replace(',','.')),bad=n!==null&&n>max;inp.classList.toggle('over',bad);if(bad)over++}
+    else td.textContent=fnum(val)}
+  rows.forEach(function(r,i){
+    var tr=trs[i];if(!tr)return;
+    S.disc.forEach(function(d,k){var pt=partsOf(d);
+      if(pt){var sv=subsView(r.s,k);pt.forEach(function(p,j){setCell(tr.querySelector('[data-c="s'+k+'_'+j+'"]'),sv?sv[j]:null,p.m)})}
+      setCell(tr.querySelector('[data-c="t'+k+'"]'),r.notes[k],d.bar)});
+    tr.querySelector('.t').textContent=fnum(r.total);
+    tr.querySelector('.m').textContent=r.avg===null?'':fmt(r.avg);
+    tr.querySelector('.rk').textContent=r.rank===null?'':r.rank;
+    tr.querySelector('.c').innerHTML=r.avg===null?'':'<span class="chip c-'+cote(r.avg)+'">'+coteLabel(cote(r.avg))+'</span>';
+    tr.querySelector('.a').textContent=r.avg===null?'':appr(r.avg);
+  });
+  var al=$('overAlert');al.hidden=ro||!chosen();al.className='alert '+(over?'bad':'ok');al.textContent=over?'⚠ '+over+' note'+(over>1?'s':'')+' supérieure'+(over>1?'s':'')+' à son barème':'Aucune note au-dessus du barème';
+  tiles(rows);stats(rows);if(!$('cardBox').hidden)cardSummary();
+}
+function tiles(rows){
+  var ev=rows.filter(function(r){return r.avg!==null}),avgs=ev.map(function(r){return r.avg});
+  var m=avgs.length?avgs.reduce(function(a,b){return a+b},0)/avgs.length:null,pass=avgs.filter(function(a){return a>=10}).length;
+  var items=[['Élèves évalués',ev.length+' / '+rows.length],['Moyenne de la classe',m===null?'–':fmt(m)],['Plus haute / plus basse',avgs.length?fmt(Math.max.apply(null,avgs))+' / '+fmt(Math.min.apply(null,avgs)):'–'],['Moyenne de 10 ou plus',avgs.length?fmt(pass/avgs.length*100,1)+' %':'–']];
+  $('tiles').innerHTML=items.map(function(i){return '<div class="tile"><b>'+i[1]+'</b><span>'+i[0]+'</span></div>'}).join('');
+}
+function stats(rows){
+  var ins={G:0,F:0},pre={G:0,F:0},order=['NA','ECA','A','AP'],cnt={};
+  order.forEach(function(c){cnt[c]={G:0,F:0}});
+  rows.forEach(function(r){var g=r.s.sex==='F'?'F':'G';if(r.s.name.trim()||r.avg!==null)ins[g]++;if(r.avg!==null){pre[g]++;cnt[cote(r.avg)][g]++}});
+  var n=pre.G+pre.F,col={NA:'var(--na)',ECA:'var(--eca)',A:'var(--a)',AP:'var(--ap)'};
+  $('dist').innerHTML=n?order.map(function(c){var t=cnt[c].G+cnt[c].F;return '<i style="width:'+(t/n*100)+'%;background:'+col[c]+'" title="'+coteLabel(c)+' : '+t+'"></i>'}).join(''):'';
+  var pc=function(x){return n?fmt(x/n*100):''};
+  var h='<thead><tr><th rowspan="2">Cote</th><th colspan="3">Nombre</th><th colspan="3">% des présents</th></tr><tr><th>G</th><th>F</th><th>T</th><th>G</th><th>F</th><th>T</th></tr></thead><tbody>';
+  h+='<tr><td><b>Inscrits</b></td><td>'+ins.G+'</td><td>'+ins.F+'</td><td><b>'+(ins.G+ins.F)+'</b></td><td></td><td></td><td></td></tr>';
+  h+='<tr><td><b>Présents</b></td><td>'+pre.G+'</td><td>'+pre.F+'</td><td><b>'+n+'</b></td><td></td><td></td><td></td></tr>';
+  order.forEach(function(c){var g=cnt[c].G,f=cnt[c].F;h+='<tr><td><span class="chip c-'+c+'">'+coteLabel(c)+'</span></td><td>'+g+'</td><td>'+f+'</td><td><b>'+(g+f)+'</b></td><td>'+pc(g)+'</td><td>'+pc(f)+'</td><td><b>'+pc(g+f)+'</b></td></tr>'});
+  $('distTable').innerHTML=h+'</tbody>';
+  var d='<thead><tr><th style="text-align:left">Discipline</th><th>Moyenne</th><th>Sur</th><th>%</th></tr></thead><tbody>';
+  S.disc.forEach(function(x,k){var v=rows.map(function(r){return num(r.notes[k])}).filter(function(z){return z!==null});var m=v.length?v.reduce(function(a,b){return a+b},0)/v.length:null;
+    d+='<tr><td style="text-align:left">'+esc(x.name)+'</td><td>'+(m===null?'':fmt(m))+'</td><td>'+x.bar+'</td><td>'+(m===null||!x.bar?'':fmt(m/x.bar*100,0)+' %')+'</td></tr>'});
+  $('discStats').innerHTML=d+'</tbody>';
+}
+function renderDisc(){
+  var L=$('discList');L.innerHTML='';
+  S.disc.forEach(function(d,i){
+    var w=document.createElement('div');
+    w.innerHTML='<div class="l"><input type="text" data-di="'+i+'" data-f="name" value="'+esc(d.name)+'" aria-label="Nom de la discipline"><input type="number" min="0" step="any" data-di="'+i+'" data-f="bar" value="'+d.bar+'" aria-label="Barème"><button class="btn small ghost" data-del="'+i+'" type="button" aria-label="Retirer la discipline">×</button></div>'+(d.detail?'<small>'+esc(d.detail)+'</small>':'');
+    L.appendChild(w);
+  });
+  $('barTotal').textContent='Total des barèmes : '+barSum()+' points';
+  $('levelNote2').textContent=LEVELS[S.c.level].note;
+}
+
+/* ===== événements de la fiche ===== */
+$('tabs').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.id==='addSheet'){newSheet('eval');renderWork();return}
+  if(b.dataset.sh){S.ui.sheet=+b.dataset.sh;save();renderWork()}
+});
+$('shName').addEventListener('input',function(){var s=curSheet();if(!s)return;s.name=$('shName').value;save();
+  var tb=document.querySelector('#tabs [data-sh="'+s.id+'"]');if(tb)tb.textContent=sheetLabel(s,S.sheets.indexOf(s))+(s.kind==='syn'?' (synthèse)':'');
+  $('idEval').textContent=sheetTitle();$('gridTitle').textContent=sheetTitle()||'Notes des élèves';$('fsTitle').textContent=(sheetTitle()||'Fiche')+' · '+S.c.level});
+$('shKind').onchange=function(){var s=curSheet();if(!s)return;s.kind=$('shKind').value;save();renderWork()};
+$('shDel').onclick=function(){
+  var b=$('shDel'),s=curSheet();if(!s)return;
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Confirmer la suppression';setTimeout(function(){delete b.dataset.arm;b.textContent='Supprimer cette feuille'},3500);return}
+  delete b.dataset.arm;b.textContent='Supprimer cette feuille';
+  S.students.forEach(function(st){st.ev[s.id]=S.disc.map(function(){return null});if(st.sd)delete st.sd[s.id]});
+  S.sheets=S.sheets.filter(function(x){return x.id!==s.id});S.ui.sheet=S.sheets.length?S.sheets[0].id:0;save();renderWork();
+};
+$('jump').addEventListener('click',function(e){var g=e.target.dataset.go;if(g)$(g).scrollIntoView({behavior:'smooth',block:'start'})});
+$('modeSeg').addEventListener('click',function(e){var m=e.target.dataset.m;if(!m||m===S.mode)return;S.mode=m;save();renderGrid()});
+$('editClass').onclick=function(){show('setup');renderSetup()};
+$('grid').addEventListener('input',function(e){
+  var tr=e.target.closest('tr');if(!tr||!tr.dataset.id)return;
+  var s=S.students.find(function(x){return x.id===tr.dataset.id});if(!s)return;
+  if(e.target.dataset.k!==undefined){var k=+e.target.dataset.k,v=e.target.value.replace(',','.').trim(),en=evNum();
+    if(e.target.dataset.j!==undefined){var j=+e.target.dataset.j;s.sd=s.sd||{};s.sd[en]=s.sd[en]||{};var a=s.sd[en][k]=s.sd[en][k]||partsOf(S.disc[k]).map(function(){return null});a[j]=v===''?null:(isNaN(+v)?a[j]:+v)}
+    else s.ev[en][k]=v===''?null:(isNaN(+v)?s.ev[en][k]:+v);
+    if(v!==''&&isNaN(+v)){var cv=e.target.dataset.j!==undefined?s.sd[en][k][+e.target.dataset.j]:s.ev[en][k];e.target.value=cv===null||cv===undefined?'':cv}}
+  else if(e.target.dataset.sf==='name')s.name=e.target.value;
+  else if(e.target.dataset.sf==='sex')s.sex=e.target.value;
+  save();update();
+});
+/* ---- comportement type Excel : navigation au clavier, sélection, collage de blocs ---- */
+function cellsOf(tr){return Array.prototype.slice.call(tr.querySelectorAll('input[type=text],select'))}
+$('grid').addEventListener('focusin',function(e){var t=e.target;if(t.tagName==='INPUT')setTimeout(function(){try{t.select()}catch(x){}},0)});
+$('grid').addEventListener('keydown',function(e){
+  var t=e.target,key=e.key,dr=0,dc=0;
+  if(t.tagName!=='INPUT'&&!(t.tagName==='SELECT'&&key==='Enter'))return;
+  if(key==='Enter'||key==='ArrowDown')dr=1;else if(key==='ArrowUp')dr=-1;
+  else if(key==='ArrowRight'&&t.selectionEnd===t.value.length)dc=1;
+  else if(key==='ArrowLeft'&&t.selectionStart===0)dc=-1;
+  else return;
+  var tr=t.closest('tr'),idx=cellsOf(tr).indexOf(t),target=null;
+  if(dr){var row=dr>0?tr.nextElementSibling:tr.previousElementSibling;if(row)target=cellsOf(row)[idx]}
+  else target=cellsOf(tr)[idx+dc];
+  if(target){e.preventDefault();target.focus()}
+});
+$('grid').addEventListener('paste',function(e){
+  var t=e.target;if(t.tagName!=='INPUT'&&t.tagName!=='SELECT')return;
+  var txt=((e.clipboardData||window.clipboardData).getData('text')||'').replace(/\r/g,'').replace(/\n+$/,'');
+  if(!/[\t\n]/.test(txt))return;
+  e.preventDefault();
+  var tr=t.closest('tr'),idx=cellsOf(tr).indexOf(t),n=0;
+  txt.split('\n').forEach(function(line){if(!tr)return;var cells=cellsOf(tr);
+    line.split('\t').forEach(function(val,j){var c=cells[idx+j];if(!c)return;val=val.trim();
+      if(c.tagName==='SELECT'){var u=val.toUpperCase().charAt(0);if(u!=='F'&&u!=='G')return;c.value=u}else c.value=val;
+      c.dispatchEvent(new Event('input',{bubbles:true}));n++});
+    tr=tr.nextElementSibling});
+  toast(n+' cellule'+(n>1?'s':'')+' collée'+(n>1?'s':''));
+});
+$('pasteToggle').onclick=function(){$('pasteBox').hidden=!$('pasteBox').hidden};
+$('pasteCancel').onclick=function(){$('pasteBox').hidden=true};
+$('pasteGo').onclick=function(){
+  var lines=$('pasteArea').value.split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean);
+  if(!lines.length)return;
+  var added=0,full=false,e=evNum();
+  lines.forEach(function(line){
+    if(full)return;
+    var parts=line.split(/\t|;/).map(function(p){return p.trim()});
+    var s=S.students.find(function(x){return rowEmpty(x,e)});
+    if(!s){full=true;return}
+    s.name=parts[0];
+    var slots=[];S.disc.forEach(function(d,k){var pt=partsOf(d);if(S.mode==='det'&&pt)pt.forEach(function(p,j){slots.push([k,j])});else slots.push([k,-1])});
+    parts.slice(1).forEach(function(p,q){var sl=slots[q];if(!sl)return;var val=num(p.replace(',','.'));
+      if(sl[1]<0)s.ev[e][sl[0]]=val;else{s.sd=s.sd||{};s.sd[e]=s.sd[e]||{};var a=s.sd[e][sl[0]]=s.sd[e][sl[0]]||partsOf(S.disc[sl[0]]).map(function(){return null});a[sl[1]]=val}});added++;
+  });
+  save();renderGrid();
+  if(full&&!S.unlocked)openPay('Votre liste dépasse les '+S.students.length+' lignes de l\'essai gratuit ('+FREE_LIMIT+' élèves). Activez la version complète pour ajouter les autres élèves.');
+  if(full)toast(added+' ligne(s) remplie(s). Votre fiche a '+S.students.length+' lignes : augmentez le nombre d\'élèves dans « Modifier la classe ».');
+  else{$('pasteArea').value='';$('pasteBox').hidden=true;toast(added+' élève'+(added>1?'s':'')+' ajouté'+(added>1?'s':''))}
+};
+$('discList').addEventListener('input',function(e){
+  var i=+e.target.dataset.di,f=e.target.dataset.f;if(isNaN(i))return;
+  if(f==='name')S.disc[i].name=e.target.value;else S.disc[i].bar=Math.max(0,+e.target.value||0);
+  if(f==='bar')S.disc[i].detail='';save();$('barTotal').textContent='Total des barèmes : '+barSum()+' points';
+});
+$('discList').addEventListener('change',function(){renderDisc();renderGrid()});
+$('discList').addEventListener('click',function(e){
+  var d=e.target.dataset.del;if(d===undefined||S.disc.length<=1)return;
+  var di=+d;S.disc.splice(di,1);S.students.forEach(function(s){for(var k=1;k<=12;k++)s.ev[k].splice(di,1);if(s.sd)Object.keys(s.sd).forEach(function(e){var o={};Object.keys(s.sd[e]).forEach(function(q){q=+q;if(q<di)o[q]=s.sd[e][q];else if(q>di)o[q-1]=s.sd[e][q]});s.sd[e]=o})});save();renderDisc();renderGrid();
+});
+$('addDisc').onclick=function(){S.disc.push({name:'Nouvelle discipline',bar:20,detail:''});S.students.forEach(function(s){for(var k=1;k<=12;k++)s.ev[k].push(null)});save();renderDisc();renderGrid()};
+$('resetDisc').onclick=function(){
+  var b=$('resetDisc');
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Confirmer : remplacer les barèmes';setTimeout(function(){delete b.dataset.arm;b.textContent='Rétablir les barèmes de la classe'},3500);return}
+  var old=S.disc.length,nd=discFor(S.c.level);
+  S.disc=nd;S.students.forEach(function(s){s.sd={};for(var k=1;k<=12;k++){while(s.ev[k].length<nd.length)s.ev[k].push(null);s.ev[k].length=nd.length}});
+  delete b.dataset.arm;b.textContent='Rétablir les barèmes de la classe';save();renderDisc();renderGrid();
+};
+$('copyTsv').onclick=function(){
+  if(!chosen()){toast('Ajoutez d\'abord une feuille.');return}
+  var rows=calc(),r=regionObj(),ro=isSyn();
+  var L=[['Fiche établie avec '+APP_NAME],['MINISTÈRE DE L\'ÉDUCATION DE BASE'],['DÉLÉGATION RÉGIONALE '+(r?r[1]:'')],['DÉLÉGATION DÉPARTEMENTALE '+de(deptName())],['INSPECTION D\'ARRONDISSEMENT '+de(S.p.arr)],[S.p.school],['Classe : '+S.c.level+' | Titulaire : '+S.c.teacher+' | Année scolaire : '+S.c.year],[sheetTitle()],[]];
+  var FC=flatCols();
+  L.push(['N°','Noms et prénoms','Sexe'].concat(FC.map(function(c){return c.h}),['Total /'+barSum(),'Moyenne /20','Rang','Cote','Appréciation']));
+  rows.forEach(function(x,i){L.push([i+1,x.s.name,x.s.sex].concat(FC.map(function(c){var v=c.get(x);return v===null||v===undefined?'':Math.round(v*100)/100}),[x.total===null?'':Math.round(x.total*100)/100,x.avg===null?'':x.avg,x.rank===null?'':x.rank,x.avg===null?'':coteLabel(cote(x.avg)),x.avg===null?'':appr(x.avg)]))});
+  var txt=L.map(function(l){return l.map(function(c){return String(c).replace(/[\t\r\n]+/g,' ').replace(/^(-?\d+)\.(\d+)$/,'$1,$2')}).join('\t')}).join('\n');
+  var ta=$('tsvOut');ta.value=txt;ta.hidden=false;ta.select();
+  (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){toast('Tableau copié. Collez-le dans Excel.')},function(){toast('Sélectionné : faites Ctrl+C puis collez dans Excel.')});
+};
+var DL=null;
+try{(window.claude&&claude.use?claude.use('downloads'):Promise.resolve(null)).then(function(d){DL=d}).catch(function(){})}catch(e){}
+function pc(x){return String(x==null?'':x).replace(/[  ]/g,' ')}
+function makePdf(){
+  if(!chosen()){toast('Ajoutez d\'abord une feuille.');return}
+  if(!window.jspdf||!window.jspdf.jsPDF){toast('Le module PDF ne s\'est pas chargé. Vérifiez la connexion internet puis rechargez.');return}
+  var doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),r=regionObj(),ro=isSyn(),rows=calc();
+  var fr=['MINISTÈRE DE L\'ÉDUCATION DE BASE','DÉLÉGATION RÉGIONALE '+(r?r[1]:''),'DÉLÉGATION DÉPARTEMENTALE '+de(deptName()),'INSPECTION D\'ARRONDISSEMENT DE L\'ÉDUCATION DE BASE '+de(S.p.arr)];
+  var en=['MINISTRY OF BASIC EDUCATION','REGIONAL DELEGATION OF '+(r?r[2]:''),'DIVISIONAL DELEGATION OF '+deptName().toUpperCase(),'SUB-DIVISIONAL INSPECTORATE OF '+S.p.arr.toUpperCase()];
+  doc.setFont('helvetica','bold');doc.setFontSize(7);
+  var y=10;fr.forEach(function(t){var l=doc.splitTextToSize(pc(t),130);doc.text(l,10,y);y+=3.4*l.length});
+  y=10;en.forEach(function(t){var l=doc.splitTextToSize(pc(t),130);doc.text(l,W-10,y,{align:'right'});y+=3.4*l.length});
+  doc.setFontSize(13);doc.text(pc(S.p.school),W/2,31,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9);
+  doc.text(pc('Classe : '+S.c.level+'   |   Titulaire : '+S.c.teacher+'   |   Année scolaire : '+S.c.year),W/2,37,{align:'center'});
+  var title=sheetTitle();
+  doc.setFont('helvetica','bold');doc.text(pc(title),W/2,42.5,{align:'center'});
+  var nData=0;S.disc.forEach(function(d){var pt=partsOf(d);nData+=pt?pt.length+1:1});
+  var h1=[{content:'N°',rowSpan:2},{content:'Noms et prénoms',rowSpan:2},{content:'Sexe',rowSpan:2}],h2=[];
+  S.disc.forEach(function(d){var pt=partsOf(d);
+    if(pt){h1.push({content:pc(d.name)+'\n/'+d.bar,colSpan:pt.length+1});pt.forEach(function(p){h2.push(p.ab+'\n'+p.m)});h2.push('T\n'+d.bar)}
+    else h1.push({content:pc(d.name)+'\n/'+d.bar,rowSpan:2})});
+  ['Total\n/'+barSum(),'Moy.\n/20','Rang','Cote','Appréciation'].forEach(function(x){h1.push({content:x,rowSpan:2})});
+  var body=rows.map(function(x,i){var cells=[i+1,pc(x.s.name),x.s.sex];
+    S.disc.forEach(function(d,k){var pt=partsOf(d);if(pt){var sv=subsView(x.s,k);pt.forEach(function(p,j){cells.push(sv&&sv[j]!==null?pc(fnum(sv[j])):'')})}cells.push(x.notes[k]===null?'':pc(fnum(x.notes[k])))});
+    return cells.concat([pc(fnum(x.total)),x.avg===null?'':fmt(x.avg),x.rank===null?'':x.rank,x.avg===null?'':coteLabel(cote(x.avg)),x.avg===null?'':appr(x.avg)])});
+  var fixed=7+34+8+8+9+6+7+17,wd=Math.max(3,(W-16-fixed)/nData),cs={0:{cellWidth:7},1:{halign:'left',cellWidth:34},2:{cellWidth:8}};
+  for(var q=3;q<3+nData;q++)cs[q]={cellWidth:wd};
+  cs[3+nData]={cellWidth:8,fontStyle:'bold'};cs[3+nData+1]={cellWidth:9};cs[3+nData+2]={cellWidth:6};cs[3+nData+3]={cellWidth:7};cs[3+nData+4]={halign:'left',cellWidth:17};
+  doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.text('O = Oral   É = Écrit   P = Pratique   S = Savoir-être   T = Total de la discipline',10,45.5);
+  doc.autoTable({head:[h1,h2],body:body,startY:47.5,margin:{left:8,right:8,bottom:14},theme:'grid',styles:{fontSize:5,cellPadding:0.35,halign:'center',valign:'middle',lineColor:[170,180,190],lineWidth:0.1,textColor:[20,30,40],overflow:'linebreak'},headStyles:{fillColor:[22,56,79],textColor:255,fontSize:4.8},columnStyles:cs,alternateRowStyles:{fillColor:[245,248,250]}});
+  doc.addPage();
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Rendement interne'+(title?' - '+pc(title):''),10,16);
+  var ins={G:0,F:0},pre={G:0,F:0},order=['NA','ECA','A','AP'],cnt={};
+  order.forEach(function(c){cnt[c]={G:0,F:0}});
+  rows.forEach(function(x){var g=x.s.sex==='F'?'F':'G';if(x.s.name.trim()||x.avg!==null)ins[g]++;if(x.avg!==null){pre[g]++;cnt[cote(x.avg)][g]++}});
+  var n=pre.G+pre.F,p=function(v){return n?fmt(v/n*100):''};
+  var rb=[['Inscrits',ins.G,ins.F,ins.G+ins.F,'','',''],['Présents',pre.G,pre.F,n,'','','']];
+  [['NA','Moins de 11 (NA)'],['ECA','11 à 13,99 (ECA)'],['A','14 à 17,99 (A)'],['AP','18 et plus (A+)']].forEach(function(c){var g=cnt[c[0]].G,f=cnt[c[0]].F;rb.push([c[1],g,f,g+f,p(g),p(f),p(g+f)])});
+  doc.autoTable({head:[['','Nombre G','Nombre F','Nombre T','% G','% F','% T']],body:rb,startY:21,margin:{left:10,right:10},tableWidth:170,theme:'grid',styles:{fontSize:9,cellPadding:1.6,halign:'center',lineColor:[170,180,190],lineWidth:0.1,textColor:[20,30,40]},headStyles:{fillColor:[22,56,79],textColor:255},columnStyles:{0:{halign:'left',cellWidth:42}}});
+  var ny=doc.lastAutoTable.finalY+4;
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Les pourcentages sont calculés sur le total des présents.',10,ny);
+  var avgs=rows.filter(function(x){return x.avg!==null}).map(function(x){return x.avg});
+  if(avgs.length){var m=avgs.reduce(function(a,b){return a+b},0)/avgs.length;doc.text(pc('Moyenne de la classe : '+fmt(m)+' / 20   |   Plus haute : '+fmt(Math.max.apply(null,avgs))+'   |   Plus basse : '+fmt(Math.min.apply(null,avgs))),10,ny+5)}
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('Le Titulaire',W*0.2,ny+30,{align:'center'});doc.text('Le Directeur',W*0.75,ny+30,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(pc(S.c.teacher),W*0.2,ny+52,{align:'center'});if(S.p.director)doc.text(pc(S.p.director),W*0.75,ny+52,{align:'center'});
+  var np=doc.getNumberOfPages(),H=doc.internal.pageSize.getHeight();
+  for(var i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7);doc.setTextColor(90,100,110);doc.text('Fiche établie avec '+APP_NAME,10,H-6);doc.text('Page '+i+' / '+np,W-10,H-6,{align:'right'});doc.setTextColor(0)}
+  var fn=('Fiche '+S.c.level+' '+(title||('feuille '+S.ui.sheet))).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
+  (DL?DL.save({filename:fn,data:doc.output('blob')}):new Promise(function(ok){var a=document.createElement('a');a.href=URL.createObjectURL(doc.output('blob'));a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);ok()})).then(function(){toast('PDF enregistré')},function(e){if(e&&e.code==='declined')return;toast(e&&e.code==='host_unavailable'?'Ouvrez l\'application dans un navigateur pour enregistrer le PDF.':'Le PDF n\'a pas pu être enregistré.')});
+}
+document.querySelectorAll('.pdfBtn').forEach(function(b){b.onclick=makePdf});
+$('themeBtn').onclick=function(){var r=document.documentElement,cur=r.getAttribute('data-theme');var dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.setAttribute('data-theme',dark?'light':'dark')};
+
+function fixHead(){var g=$('grid');if(!g.tHead||g.tHead.rows.length<2||$('work').hidden)return;g.style.setProperty('--h0',g.tHead.rows[0].offsetHeight+'px');g.style.setProperty('--h1',g.tHead.rows[1].offsetHeight+'px')}
+addEventListener('resize',fixHead);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fixHead);
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+/* ===== démarrage ===== */
+fillConsts();plan();
+var had=load();
+fillConsts();plan();
+if(S.ready){show('work');renderWork()}
+else{renderWelcome();show('welcome');if(S.stage==='setup'){}}
+})();
+</script>
+
+</body></html>
